@@ -2283,7 +2283,7 @@ pre {
     </details>
 
     <details style="margin-top:10px;">
-        <summary id="mfo-psk-summary" style="cursor:pointer;font-weight:600;color:#37474f;">Справочно: предельные значения ПСК для МФО (решения Банка России, IV квартал 2026 г.)</summary>
+        <summary id="mfo-psk-summary" style="cursor:pointer;font-weight:600;color:#37474f;">Справочно: предельные значения ПСК для МФО (решения Банка России, I квартал 2027 г.)</summary>
         <div class="scroll-table" style="margin-top:10px;">
             <table>
                 <thead>
@@ -2294,18 +2294,18 @@ pre {
                 </thead>
                 <tbody id="mfo-psk-tbody">
                     <tr><td>Без обеспечения, до 30 дней, до 30 000 ₽</td><td>292</td></tr>
-                    <tr><td>Без обеспечения, до 30 дней, свыше 30 000 ₽</td><td>270,128</td></tr>
+                    <tr><td>Без обеспечения, до 30 дней, свыше 30 000 ₽</td><td>292</td></tr>
                     <tr><td>Без обеспечения, 31–60 дней, до 30 000 ₽</td><td>292</td></tr>
-                    <tr><td>Без обеспечения, 31–60 дней, свыше 30 000 ₽</td><td>276,079</td></tr>
+                    <tr><td>Без обеспечения, 31–60 дней, свыше 30 000 ₽</td><td>292</td></tr>
                     <tr><td>Без обеспечения, 61–180 дней, до 30 000 ₽</td><td>292</td></tr>
                     <tr><td>Без обеспечения, 61–180 дней, до 100 000 ₽</td><td>292</td></tr>
-                    <tr><td>Без обеспечения, 61–180 дней, свыше 100 000 ₽</td><td>67,152</td></tr>
-                    <tr><td>Без обеспечения, 181–365 дней, до 100 000 ₽</td><td>161,253</td></tr>
-                    <tr><td>Без обеспечения, 181–365 дней, свыше 100 000 ₽</td><td>46,81</td></tr>
-                    <tr><td>Без обеспечения, свыше 365 дней, до 100 000 ₽</td><td>114,437</td></tr>
-                    <tr><td>Без обеспечения, свыше 365 дней, свыше 100 000 ₽</td><td>84,223</td></tr>
-                    <tr><td>С иным обеспечением (кроме залога), 181–365 дней</td><td>93,39</td></tr>
-                    <tr><td>С иным обеспечением (кроме залога), свыше 365 дней</td><td>88,059</td></tr></tbody>
+                    <tr><td>Без обеспечения, 61–180 дней, свыше 100 000 ₽</td><td>73,376</td></tr>
+                    <tr><td>Без обеспечения, 181–365 дней, до 100 000 ₽</td><td>149,599</td></tr>
+                    <tr><td>Без обеспечения, 181–365 дней, свыше 100 000 ₽</td><td>46,673</td></tr>
+                    <tr><td>Без обеспечения, свыше 365 дней, до 100 000 ₽</td><td>218,295</td></tr>
+                    <tr><td>Без обеспечения, свыше 365 дней, свыше 100 000 ₽</td><td>88,701</td></tr>
+                    <tr><td>С иным обеспечением (кроме залога), 181–365 дней</td><td>100,592</td></tr>
+                    <tr><td>С иным обеспечением (кроме залога), свыше 365 дней</td><td>82,428</td></tr></tbody>
             </table>
         </div>
         <div class="muted" style="margin-top:8px;">
@@ -9989,29 +9989,29 @@ const MFO_LIMITS = [
 
 // Квартал, к которому относятся встроенные значения ПСК (обновляется скриптом
 // .github/scripts/update_psk.py и онлайн — через window.applyLivePsk).
-var MFO_PSK_QUARTER = 'IV квартал 2026';
+var MFO_PSK_QUARTER = 'I квартал 2027';
 
-// Предельные значения ПСК для МФО — займы без обеспечения (решения Банка России, IV квартал 2026 г.).
+// Предельные значения ПСК для МФО — займы без обеспечения (решения Банка России, I квартал 2027 г.).
 // Применяются после истечения срока займа по категории, соответствующей фактическому сроку
 // пользования (позиция ВС РФ: определение от 02.10.2018 № 18-КГ18-181).
 const MFO_PSK_UNSECURED = [
     { maxAmount: 30000, maxDays: 30, psk: 292 },
-    { maxAmount: null, maxDays: 30, psk: 270.128 },
+    { maxAmount: null, maxDays: 30, psk: 292 },
     { maxAmount: 30000, maxDays: 60, psk: 292 },
-    { maxAmount: null, maxDays: 60, psk: 276.079 },
+    { maxAmount: null, maxDays: 60, psk: 292 },
     { maxAmount: 30000, maxDays: 180, psk: 292 },
     { maxAmount: 100000, maxDays: 180, psk: 292 },
-    { maxAmount: null, maxDays: 180, psk: 67.152 },
-    { maxAmount: 100000, maxDays: 365, psk: 161.253 },
-    { maxAmount: null, maxDays: 365, psk: 46.81 },
-    { maxAmount: 100000, maxDays: Infinity, psk: 114.437 },
-    { maxAmount: null, maxDays: Infinity, psk: 84.223 }
+    { maxAmount: null, maxDays: 180, psk: 73.376 },
+    { maxAmount: 100000, maxDays: 365, psk: 149.599 },
+    { maxAmount: null, maxDays: 365, psk: 46.673 },
+    { maxAmount: 100000, maxDays: Infinity, psk: 218.295 },
+    { maxAmount: null, maxDays: Infinity, psk: 88.701 }
 ];
 
 // Предельные значения ПСК для МФО — займы с иным обеспечением (кроме залога недвижимости)
 const MFO_PSK_SECURED = [
-    { maxDays: 365, psk: 93.39 },
-    { maxDays: Infinity, psk: 88.059 }
+    { maxDays: 365, psk: 100.592 },
+    { maxDays: Infinity, psk: 82.428 }
 ];
 
 function mfoRound(v) { return Math.round((v + Number.EPSILON) * 100) / 100; }
