@@ -10,7 +10,6 @@ on:
 
 permissions:
   contents: write
-  actions: write
 
 jobs:
   update-psk:
@@ -32,8 +31,6 @@ jobs:
         run: python3 .github/scripts/update_psk.py index.html
 
       - name: Коммит изменений (если есть)
-        env:
-          GH_TOKEN: ${{ github.token }}
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
@@ -43,7 +40,7 @@ jobs:
           else
             git commit -m "Автообновление предельных значений ПСК МФО (данные ЦБ РФ)"
             git push
-            # Коммит от GITHUB_TOKEN не запускает другие workflow —
-            # запускаем синхронизацию веток и сборку приложений явно.
-            gh workflow run sync-index.yml --ref main
+            # Сборка Android / Windows намеренно НЕ запускается:
+            # её запускают вручную (Actions → «Синхронизация index.html и
+            # сборка приложений» → Run workflow) или следующим коммитом index.html.
           fi
