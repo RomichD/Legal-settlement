@@ -18,6 +18,7 @@
   "build": {
     "appId": "ru.romichd.legalsettlement",
     "productName": "Юридический калькулятор",
+    "copyright": "© 2026 RomichD. Все права защищены.",
     "files": [
       "main.js",
       "www/**/*"
@@ -25,5 +26,6 @@
     "win": {
       "target": "nsis"
     }
-  }
+  },
+  "author": "RomichD"
 }
