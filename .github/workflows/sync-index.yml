@@ -1,5 +1,11 @@
-name: Build current Windows and Android apps
+name: Синхронизация index.html и сборка приложений
 
+# При изменении index.html (и ресурсов) в main:
+# 1) файлы копируются в ветки windows-build и Android-Legal-settlement
+#    (в корень и в www/) и коммитятся;
+# 2) в каждой ветке запускается её workflow сборки (Windows EXE / Android APK).
+# Коммиты от GITHUB_TOKEN сами по себе сборку не запускают, поэтому
+# сборка вызывается явно через workflow_dispatch.
 on:
   push:
     branches: [main]
@@ -9,101 +15,85 @@ on:
       - '*.png'
       - .github/workflows/sync-index.yml
   workflow_dispatch:
+    inputs:
+      force_build:
+        description: 'Запустить сборку, даже если файлы в ветках не изменились'
+        type: boolean
+        default: true
 
 permissions:
-  contents: read
+  contents: write
+  actions: write
 
 concurrency:
-  group: current-apps-${{ github.ref }}
-  cancel-in-progress: true
+  group: sync-index
+  cancel-in-progress: false
 
 jobs:
-  build:
+  sync:
     if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
     strategy:
       fail-fast: false
+      max-parallel: 1
       matrix:
         include:
-          - platform: windows
-            os: windows-latest
-            branch: windows-build
-          - platform: android
-            os: ubuntu-latest
-            branch: Android-Legal-settlement
-    runs-on: ${{ matrix.os }}
+          - branch: windows-build
+            workflow: build-windows.yml
+          - branch: Android-Legal-settlement
+            workflow: build-android.yml
     steps:
-      - name: Checkout platform wrapper
+      - name: Загрузка main
+        uses: actions/checkout@v4
+        with:
+          path: source
+
+      - name: Загрузка ветки ${{ matrix.branch }}
         uses: actions/checkout@v4
         with:
           ref: ${{ matrix.branch }}
           path: app
-      - name: Checkout exact shared source revision
-        uses: actions/checkout@v4
-        with:
-          ref: ${{ github.sha }}
-          path: source
-      - name: Prepare identical current web assets
+
+      - name: Копирование index.html и ресурсов
         shell: bash
         run: |
           set -euo pipefail
           mkdir -p app/www
-          cp source/index.html app/index.html
-          cp source/index.html app/www/index.html
-          cp source/manifest.json app/manifest.json
-          cp source/manifest.json app/www/manifest.json
+          for f in index.html manifest.json; do
+            cp "source/$f" "app/$f"
+            cp "source/$f" "app/www/$f"
+          done
           for asset in source/*.png; do
             [ -f "$asset" ] || continue
             cp "$asset" app/
             cp "$asset" app/www/
           done
+          cmp source/index.html app/index.html
           cmp source/index.html app/www/index.html
-          printf '%s\n' '${{ github.sha }}' > app/www/build-revision.txt
-      - name: Setup Node.js
-        uses: actions/setup-node@v4
-        with:
-          node-version: 20
-      - name: Setup Java
-        if: matrix.platform == 'android'
-        uses: actions/setup-java@v4
-        with:
-          distribution: temurin
-          java-version: 17
-      - name: Install dependencies
-        working-directory: app
-        run: npm install
-      - name: Build Windows installer
-        if: matrix.platform == 'windows'
-        working-directory: app
-        run: npx electron-builder --win --publish never
-      - name: Prepare Android platform
-        if: matrix.platform == 'android'
-        working-directory: app
+
+      - name: Коммит в ${{ matrix.branch }}
+        id: commit
         shell: bash
+        working-directory: app
         run: |
           set -euo pipefail
-          if [ ! -d android ]; then
-            npx cap add android
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A index.html manifest.json www
+          git add -A -- *.png
+          if git diff --cached --quiet; then
+            echo "Файлы в ветке ${{ matrix.branch }} уже актуальны"
+            echo "changed=false" >> "$GITHUB_OUTPUT"
+          else
+            git commit -m "Автообновление index.html из main (${GITHUB_SHA::7})"
+            git push origin HEAD:${{ matrix.branch }}
+            echo "changed=true" >> "$GITHUB_OUTPUT"
           fi
-          npx cap sync android
-      - name: Build Android APK
-        if: matrix.platform == 'android'
-        working-directory: app/android
-        shell: bash
+
+      - name: Запуск сборки в ${{ matrix.branch }}
+        if: steps.commit.outputs.changed == 'true' || github.event_name == 'workflow_dispatch'
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: |
-          set -euo pipefail
-          chmod +x gradlew
-          ./gradlew assembleDebug
-      - name: Upload Windows installer
-        if: matrix.platform == 'windows'
-        uses: actions/upload-artifact@v4
-        with:
-          name: legal-calculator-windows
-          path: app/dist/*.exe
-          if-no-files-found: error
-      - name: Upload Android APK
-        if: matrix.platform == 'android'
-        uses: actions/upload-artifact@v4
-        with:
-          name: legal-calculator-debug-apk
-          path: app/android/app/build/outputs/apk/debug/app-debug.apk
-          if-no-files-found: error
+          gh workflow run "${{ matrix.workflow }}" --repo "${{ github.repository }}" --ref "${{ matrix.branch }}"
+          echo "Сборка ${{ matrix.workflow }} запущена в ветке ${{ matrix.branch }}"

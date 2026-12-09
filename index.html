@@ -378,9 +378,14 @@ pre {
     .tab-btn { font-size: 13px; padding: 11px 12px; }
     .result-box { font-size: 13px; }
 }
+.app-copyright {
+    margin: 10px 25px 24px; padding: 14px 8px 4px; border-top: 1px solid #e0e0e0;
+    text-align: center; font-size: 12px; line-height: 1.5; color: #607d8b;
+}
 @media (prefers-color-scheme: dark) {
     body { background: #121212; color: #e5e7eb; }
     .container { background: #1e1e1e; }
+    .app-copyright { color: #9aa5b1; border-top-color: #333; }
     .tabs, .tab-btn.active { background: #252b42; }
     .tab-btn { color: #bfc8ff; }
     .tab-btn.active { color: #ffffff; border-bottom-color: #9fa8ff; }
@@ -9858,6 +9863,19 @@ function calculateAlimony() {
 
 <!-- Правовая оговорка -->
 <div class="note" style="margin:20px 25px;"><strong>Правовая оговорка.</strong> Калькулятор является вспомогательным инструментом подготовки расчётов. Перед направлением в суд проверьте договор, первичные документы, действующую редакцию закона и применимую судебную практику. Неустойка рассчитывается без автоматического снижения: вопрос о применении статьи 333 ГК РФ разрешается судом. Расчёт срока исковой давности носит справочный характер; последствия её истечения применяются судом только по заявлению стороны.</div>
+<footer class="app-copyright" id="app-copyright">
+        © <span id="app-copyright-years">2026</span> RomichD. Все права защищены.<br>
+        «Универсальный юридический калькулятор» — программа для ЭВМ, охраняемая
+        в соответствии с ч. 4 ГК РФ (ст. 1259, 1261). Копирование, распространение и изменение
+        без согласия правообладателя не допускаются.
+</footer>
+<script>
+(function () {
+    var el = document.getElementById('app-copyright-years');
+    var y = new Date().getFullYear();
+    if (el && y > 2026) el.textContent = '2026–' + y;
+})();
+</script>
 
 <script>
 /* ===== Автообновление данных ЦБ РФ и Росстата: без кэша, автообновление, индикатор свежести и источника ===== */
