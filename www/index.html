@@ -33,8 +33,7 @@ h1 {
     flex-wrap: wrap;
     background: #e8eaf6;
     border-bottom: 2px solid #c5cae9;
-}
-.tab-btn {
+}.tab-btn {
     flex: 1 0 auto;
     padding: 12px 16px;
     background: transparent;
@@ -244,6 +243,48 @@ button,
     scrollbar-width: thin;
     scroll-snap-type: x proximity;
 }
+.tabs-wrap {
+    position: relative;
+}
+.tabs-fade {
+    position: absolute;
+    top: 0;
+    right: 0;
+    bottom: 0;
+    width: 34px;
+    background: linear-gradient(to right, rgba(232, 234, 246, 0), #e8eaf6 85%);
+    pointer-events: none;
+    opacity: 1;
+    transition: opacity 0.2s;
+    border-bottom: 2px solid #c5cae9;
+}
+.tabs-fade.hidden { opacity: 0; }
+.tabs-scroll-btn {
+    position: absolute;
+    top: 50%;
+    transform: translateY(-50%);
+    width: 30px;
+    height: 30px;
+    border-radius: 50%;
+    background: #3f51b5;
+    color: #fff;
+    border: none;
+    cursor: pointer;
+    z-index: 60;
+    box-shadow: 0 1px 4px rgba(0, 0, 0, 0.3);
+    font-size: 15px;
+    line-height: 1;
+    padding: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    opacity: 0.92;
+    transition: opacity 0.2s;
+}
+.tabs-scroll-btn:hover { opacity: 1; }
+.tabs-scroll-btn.right { right: 8px; }
+.tabs-scroll-btn.left { left: 8px; }
+.tabs-scroll-btn.hidden { display: none; }
 .tabs::-webkit-scrollbar {
     height: 5px;
 }
@@ -337,9 +378,14 @@ pre {
     .tab-btn { font-size: 13px; padding: 11px 12px; }
     .result-box { font-size: 13px; }
 }
+.app-copyright {
+    margin: 10px 25px 24px; padding: 14px 8px 4px; border-top: 1px solid #e0e0e0;
+    text-align: center; font-size: 12px; line-height: 1.5; color: #607d8b;
+}
 @media (prefers-color-scheme: dark) {
     body { background: #121212; color: #e5e7eb; }
     .container { background: #1e1e1e; }
+    .app-copyright { color: #9aa5b1; border-top-color: #333; }
     .tabs, .tab-btn.active { background: #252b42; }
     .tab-btn { color: #bfc8ff; }
     .tab-btn.active { color: #ffffff; border-bottom-color: #9fa8ff; }
@@ -360,6 +406,7 @@ pre {
 <div class="container">
     <h1>⚖️ Универсальный юридический калькулятор</h1>
 
+    <div class="tabs-wrap">
     <div class="tabs" id="tabs">
         <button class="tab-btn active" data-tab="tab1">Проценты по займу</button>
         <button class="tab-btn" data-tab="tab2">Договорная неустойка</button>
@@ -367,6 +414,11 @@ pre {
         <button class="tab-btn" data-tab="tab4">Кредитная карта</button>
         <button class="tab-btn" data-tab="tab5">Срок исковой давности</button>
         <button class="tab-btn" data-tab="tab6">Ст. 395 ГК РФ</button>
+        <button class="tab-btn" data-tab="tab14">Микрозаймы</button>
+    </div>
+    <div class="tabs-fade" id="tabs-fade"></div>
+    <button type="button" class="tabs-scroll-btn left hidden" id="tabs-scroll-left" aria-label="Прокрутить вкладки влево">‹</button>
+    <button type="button" class="tabs-scroll-btn right" id="tabs-scroll-right" aria-label="Прокрутить вкладки вправо">›</button>
     </div>
 
     <!-- ========== ВКЛАДКА 1 (НОВАЯ: ПРОЦЕНТЫ ПО ДОГОВОРУ ЗАЙМА) ========== -->
@@ -1513,6 +1565,24 @@ pre {
                     Если после отмены оставалось менее шести месяцев, срок
                     продлевается до шести месяцев.
                 </p>
+
+                <div class="form-group">
+                    <label>
+                        Последняя дата платежа, вошедшего в судебный приказ
+                        (необязательно)
+                    </label>
+                    <input type="date" id="lim-order-coverage">
+                    <p class="muted">
+                        Если поле пусто, считается, что приказ был выдан по всей
+                        задолженности, существовавшей на дату подачи заявления,
+                        — то есть по платежам, срок исполнения которых наступил
+                        не позднее этой даты. Укажите точную дату, если приказ
+                        был выдан только по части платежей: по остальным платежам
+                        срок исковой давности продолжал течь без приостановления
+                        (определение Судебной коллегии по гражданским делам
+                        Верховного Суда РФ от 21.04.2026 № 18-КГ26-19-К4).
+                    </p>
+                </div>
             </div>
         </div>
 
@@ -1585,6 +1655,106 @@ pre {
         </div>
 
         <div class="payment-block">
+            <label><strong>Способ задания платежей</strong></label>
+
+            <div class="form-group">
+                <label>Как задать график обязательных платежей?</label>
+
+                <select id="lim-mode" onchange="toggleLimitationMode()">
+                    <option value="manual">
+                        Вручную (таблица платежей)
+                    </option>
+                    <option value="auto">
+                        Автоматически (периодические платежи по кредиту/займу)
+                    </option>
+                </select>
+
+                <p class="muted">
+                    Автоматический режим строит ежемесячный график платежей от
+                    даты первой просрочки до конца срока кредита и определяет
+                    точную дату, с которой срок исковой давности по платежам
+                    пропущен, с учётом судебного приказа и даты подачи иска.
+                </p>
+            </div>
+        </div>
+
+        <div class="payment-block" id="lim-auto-block" style="display: none;">
+            <label><strong>Периодические платежи (кредит/заём)</strong></label>
+
+            <div class="inline-group">
+                <div class="form-group">
+                    <label>Дата заключения договора (необязательно)</label>
+                    <input type="date" id="lim-auto-contract-date">
+                </div>
+
+                <div class="form-group">
+                    <label>Срок кредита, месяцев (необязательно)</label>
+                    <input
+                        type="number"
+                        id="lim-auto-contract-months"
+                        min="1"
+                        step="1"
+                        placeholder="например, 84"
+                    >
+                </div>
+            </div>
+
+            <div class="inline-group">
+                <div class="form-group">
+                    <label>Дата первого просроченного платежа</label>
+                    <input type="date" id="lim-auto-first-missed">
+                </div>
+
+                <div class="form-group">
+                    <label>
+                        Дата последнего платежа по графику (или дата окончания
+                        срока кредита)
+                    </label>
+                    <input type="date" id="lim-auto-last-payment">
+                </div>
+            </div>
+
+            <div class="form-group">
+                <label>Сумма ежемесячного платежа, руб. (необязательно)</label>
+                <input type="number" id="lim-auto-sum" min="0.01" step="0.01">
+            </div>
+
+            <p class="muted">
+                Платежи генерируются ежемесячно, в тот же день месяца, в который
+                был должен быть внесён первый просроченный платёж, до последней
+                даты включительно. Данные судебного приказа, признания долга и
+                дата подачи иска берутся из полей выше.
+            </p>
+
+            <div class="inline-group">
+                <div class="form-group">
+                    <label>Истец (кредитор) — для формулировки (необязательно)</label>
+                    <input
+                        type="text"
+                        id="lim-auto-plaintiff"
+                        placeholder="например, АО «Альфа-Банк»"
+                    >
+                </div>
+
+                <div class="form-group">
+                    <label>Должник — для формулировки (необязательно)</label>
+                    <input
+                        type="text"
+                        id="lim-auto-defendant"
+                        placeholder="например, А.С. Минеев"
+                    >
+                </div>
+            </div>
+
+            <div class="form-group">
+                <label>
+                    <input type="checkbox" id="lim-auto-cession" style="width:auto;margin-right:6px;">
+                    Была уступка права (перемена лиц в обязательстве)
+                </label>
+            </div>
+        </div>
+
+        <div class="payment-block" id="lim-manual-block">
             <label><strong>График обязательных платежей</strong></label>
 
             <p class="muted">
@@ -1853,6 +2023,29 @@ pre {
             Рассчитать проценты
         </button>
 
+        <details style="margin-top: 14px;">
+            <summary style="cursor:pointer;font-weight:600;color:#37474f;">Таблица ключевой ставки Банка России (обновляется автоматически)</summary>
+            <div id="gk395-ratetable-info" class="muted" style="margin-top:6px;"></div>
+            <div class="scroll-table" style="margin-top:8px;">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Действует с</th>
+                            <th>Ставка</th>
+                            <th>Статус</th>
+                        </tr>
+                    </thead>
+                    <tbody id="gk395-ratetable-tbody"></tbody>
+                </table>
+            </div>
+            <div class="muted">
+                Данные подгружаются с сайта Банка России при открытии калькулятора и далее каждые 30 минут;
+                при недоступности источника используется встроенная таблица. Обновлённые значения ставки
+                автоматически применяются во всех расчётах (ст. 395 ГК РФ и ст. 809 ГК РФ) — пересчитайте
+                расчёт после обновления данных.
+            </div>
+        </details>
+
         <div class="result-wrapper">
             <div id="gk395-result" class="result-box">
                 Введите данные и нажмите «Рассчитать проценты».
@@ -1881,7 +2074,310 @@ pre {
 
         <button type="button" class="copy-btn" style="margin-top: 10px;" onclick="copyFullCalculation('gk395-result', 'gk395-result-tbody')">📋 Копировать</button>
     </div>
+
+    <div id="tab14" class="tab-content">
+    <h2>Расчёт задолженности по договору микрозайма</h2>
+
+    <div class="note">
+        Расчёт учитывает ограничения Федерального закона от 21.12.2013 № 353-ФЗ
+        «О потребительском кредите (займе)»: предельную дневную ставку (ч. 23 ст. 5),
+        потолок переплаты по займам на срок до года (ч. 24 ст. 5: 2,5-кратный,
+        двукратный, полуторакратный размер, 130% или 100% от суммы займа — в зависимости
+        от даты заключения договора) и особый режим для займов без обеспечения
+        до 10 000 ₽ на срок до 15 дней (ст. 6.2). После истечения срока, на который
+        выдан микрозайм, проценты начисляются в пределах предельного значения полной
+        стоимости кредита (ПСК), установленного Банком России для договоров, заключённых
+        в том же квартале, что и договор займа, по категории, соответствующей
+        фактическому сроку пользования займом и его сумме (правовая позиция Верховного
+        Суда РФ — определение от 02.10.2018 № 18-КГ18-181, п. 10 Обзора судебной
+        практики, утв. Президиумом ВС РФ 24.04.2019). Расчёт носит справочный характер:
+        сверяйте результат с договором, платёжными документами и актуальными решениями
+        Банка России.
+    </div>
+
+    <div class="payment-block">
+        <label><strong>Условия договора микрозайма</strong></label>
+
+        <div class="grid">
+            <div class="form-group">
+                <label for="mfo-amount">Сумма займа, руб.</label>
+                <input id="mfo-amount" type="number" min="1" step="0.01" value="15000" onchange="mfoUpdateSpecialMode()">
+            </div>
+            <div class="form-group">
+                <label for="mfo-date">Дата заключения договора</label>
+                <input id="mfo-date" type="date" value="2026-08-01" onchange="mfoUpdateSpecialMode()">
+            </div>
+            <div class="form-group">
+                <label for="mfo-term">Срок займа, дней</label>
+                <input id="mfo-term" type="number" min="1" step="1" value="30" onchange="mfoUpdateSpecialMode()">
+            </div>
+            <div class="form-group">
+                <label for="mfo-rate">Процентная ставка по договору, % в день</label>
+                <input id="mfo-rate" type="number" min="0" step="0.01" value="0.8">
+            </div>
+            <div class="form-group">
+                <label for="mfo-calc-date">Дата расчёта (по состоянию на)</label>
+                <input id="mfo-calc-date" type="date" value="2026-10-31">
+            </div>
+            <div class="form-group">
+                <label for="mfo-secured">Обеспечение по договору</label>
+                <select id="mfo-secured" onchange="mfoUpdateSpecialMode()">
+                    <option value="unsecured">Без обеспечения</option>
+                    <option value="secured">С обеспечением</option>
+                </select>
+            </div>
+        </div>
+    </div>
+
+    <div class="payment-block">
+        <label><strong>Ограничения и метод расчёта</strong></label>
+
+        <div class="grid">
+            <div class="form-group">
+                <label>
+                    <input type="checkbox" id="mfo-penalty-enabled" style="width:auto;margin-right:6px;" checked>
+                    Начислять неустойку (пени) за просрочку
+                </label>
+                <input id="mfo-penalty-rate" type="number" min="0" step="0.01" value="0.1">
+                <div class="muted">
+                    Ставка неустойки, % в день от просроченного основного долга.
+                    Неустойка входит в потолок переплаты (ч. 24 ст. 5 ФЗ № 353-ФЗ).
+                </div>
+            </div>
+            <div class="form-group">
+                <label for="mfo-postterm-method">Ставка после истечения срока займа</label>
+                <select id="mfo-postterm-method">
+                    <option value="psk">Предельная ПСК (позиция ВС РФ)</option>
+                    <option value="contract">Договорная ставка</option>
+                </select>
+                <div class="muted">
+                    По позиции ВС РФ повышенные договорные проценты начисляются только на срок
+                    действия договора; после его истечения применяется ставка в пределах предельного
+                    значения ПСК по категории займа.
+                </div>
+            </div>
+            <div class="form-group">
+                <label for="mfo-repaid">Погашена ли задолженность на момент рассмотрения дела?</label>
+                <select id="mfo-repaid" onchange="mfoUpdateRepaidMode()">
+                    <option value="no">Нет — не погашена</option>
+                    <option value="yes">Да — погашена</option>
+                </select>
+                <div class="muted" id="mfo-repaid-note">
+                    Если задолженность не погашена, категория ПСК определяется один раз — по количеству
+                    дней до даты рассмотрения дела — и эта предельная ставка применяется ко всему
+                    периоду после даты возврата займа. Если погашена — категория определяется по
+                    фактическому сроку пользования займом на каждый день расчёта.
+                </div>
+            </div>
+            <div class="form-group" id="mfo-hearing-group">
+                <label for="mfo-hearing-date">Дата рассмотрения дела</label>
+                <input id="mfo-hearing-date" type="date" onchange="renderMfoPskRefTable()">
+                <label for="mfo-psk-period" style="margin-top:8px;">Срок до даты рассмотрения считать</label>
+                <select id="mfo-psk-period">
+                    <option value="overdue">С даты возврата займа</option>
+                    <option value="full">С даты выдачи займа</option>
+                </select>
+                <div class="muted">
+                    По умолчанию — сегодняшняя дата. Например, при сроке свыше 365 дней применяется
+                    предельное значение ПСК для займов на срок свыше 365 дней (по сумме займа),
+                    установленное для квартала заключения договора.
+                </div>
+            </div>
+            <div class="form-group">
+                <label for="mfo-postterm-rate">Своя ставка после срока, % годовых (необязательно)</label>
+                <input id="mfo-postterm-rate" type="number" min="0" step="0.01" placeholder="напр. 22.5">
+                <div class="muted">
+                    Заполняется для договоров, заключённых до 01.07.2014 (до введения ПСК-лимитов), —
+                    средневзвешенная процентная ставка Банка России по кредитам физическим лицам,
+                    действовавшая на дату заключения договора.
+                </div>
+            </div>
+            <div class="form-group">
+                <label>
+                    <input type="checkbox" id="mfo-special62" style="width:auto;margin-right:6px;" onchange="mfoUpdateSpecialNote()">
+                    Особый режим ст. 6.2 ФЗ № 353-ФЗ (до 10 000 ₽, до 15 дней, без обеспечения)
+                </label>
+                <div class="muted" id="mfo-special-note">
+                    Отмечается автоматически, если сумма и срок займа подходят под ст. 6.2. Убедитесь,
+                    что условия займа ей соответствуют (в том числе что запрет начисления процентов
+                    с указанием максимальной фиксируемой суммы платежей указан на первой странице
+                    договора): тогда проценты не начисляются, фиксируемая сумма платежей ограничена
+                    15% от суммы займа (30% — для договоров, заключённых до 01.07.2023), неустойка — 0,1% в день.
+                </div>
+            </div>
+        </div>
+
+        <div class="inline-group">
+            <a class="btn" style="text-decoration:none;text-align:center;" href="https://www.cbr.ru/statistics/bank_sector/psk/" target="_blank" rel="noopener">🏦 Проверить предельные значения ПСК на сайте ЦБ</a>
+            <a class="btn" style="text-decoration:none;text-align:center;background:#37474f;" href="https://www.consultant.ru/document/cons_doc_LAW_155986/" target="_blank" rel="noopener">🔎 Текст ФЗ № 353-ФЗ</a>
+        </div>
+    </div>
+
+    <div class="payment-block">
+        <label><strong>Платежи заёмщика</strong></label>
+
+        <div class="table-wrapper">
+            <table>
+                <thead>
+                    <tr>
+                        <th>Дата платежа</th>
+                        <th>Сумма, руб.</th>
+                        <th></th>
+                    </tr>
+                </thead>
+                <tbody id="mfo-payment-tbody"></tbody>
+            </table>
+        </div>
+
+        <div class="inline-group" style="margin-top:10px;">
+            <button
+                type="button"
+                class="add-row-btn"
+                onclick="addMfoPaymentRow()"
+            >
+                ➕ Добавить платёж
+            </button>
+
+            <button
+                type="button"
+                class="add-row-btn"
+                style="background: #6b7280; margin-left: 8px;"
+                onclick="clearMfoPayments()"
+            >
+                🗑 Очистить платежи
+            </button>
+        </div>
+        <div class="muted">
+            Платежи засчитываются в порядке ч. 20 ст. 5 ФЗ № 353-ФЗ и ст. 319 ГК РФ:
+            сначала проценты, затем основной долг, затем неустойка.
+        </div>
+    </div>
+
+    <button type="button" class="btn" onclick="calcMicroloan()">
+        Рассчитать задолженность по микрозайму
+    </button>
+
+    <div class="result-wrapper">
+        <div id="mfo-result" class="result-box">
+            Введите данные и нажмите «Рассчитать задолженность по микрозайму».
+        </div>
+
+        <button class="copy-btn" onclick="copyResult('mfo-result')">
+            📋 Копировать результат
+        </button>
+    </div>
+
+    <div class="scroll-table">
+        <table>
+            <thead>
+                <tr>
+                    <th>Период</th>
+                    <th>Дней</th>
+                    <th>Ставка</th>
+                    <th>Проценты</th>
+                    <th>Неустойка</th>
+                    <th>Остаток основного долга</th>
+                </tr>
+            </thead>
+
+            <tbody id="mfo-result-tbody"></tbody>
+        </table>
+    </div>
+
+    <button type="button" class="copy-btn" style="margin-top: 10px;" onclick="copyFullCalculation('mfo-result', 'mfo-result-tbody')">📋 Копировать</button>
+
+    <details style="margin-top:18px;">
+        <summary style="cursor:pointer;font-weight:600;color:#37474f;">Справочно: ограничения в зависимости от даты заключения договора</summary>
+        <div class="scroll-table" style="margin-top:10px;">
+            <table>
+                <thead>
+                    <tr>
+                        <th>Дата заключения договора</th>
+                        <th>Предельная дневная ставка (ч. 23 ст. 5)</th>
+                        <th>Потолок переплаты, займы до 1 года (ч. 24 ст. 5)</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr><td>до 28.01.2019</td><td>не ограничена</td><td>не применялся</td></tr>
+                    <tr><td>28.01.2019 — 30.06.2019</td><td>1,5% в день</td><td>2,5-кратный размер суммы займа</td></tr>
+                    <tr><td>01.07.2019 — 31.12.2019</td><td>1,5% в день</td><td>двукратный размер суммы займа</td></tr>
+                    <tr><td>01.01.2020 — 30.06.2023</td><td>1% в день</td><td>полуторакратный размер (150%)</td></tr>
+                    <tr><td>01.07.2023 — 31.03.2026</td><td>0,8% в день</td><td>130% от суммы займа</td></tr>
+                    <tr><td>с 01.04.2026</td><td>0,8% в день</td><td>100% от суммы займа</td></tr>
+                </tbody>
+            </table>
+        </div>
+        <div class="muted" style="margin-top:8px;">
+            Потолок переплаты ограничивает сумму процентов, неустоек (штрафов, пеней) и иных
+            платежей по займу на срок до года: после его достижения начисление прекращается
+            (ч. 24 ст. 5 ФЗ № 353-ФЗ). Применяется тот предел, который действовал на дату
+            заключения договора (законы № 554-ФЗ, № 613-ФЗ, № 545-ФЗ обратной силы не имеют).
+        </div>
+    </details>
+
+    <details style="margin-top:10px;">
+        <summary id="mfo-psk-summary" style="cursor:pointer;font-weight:600;color:#37474f;">Справочно: предельные значения ПСК для МФО (на дату заключения договора)</summary>
+        <div class="scroll-table" style="margin-top:10px;">
+            <table>
+                <thead>
+                    <tr>
+                        <th>Категория займа</th>
+                        <th>Предельная ПСК, % годовых</th>
+                    </tr>
+                </thead>
+                <tbody id="mfo-psk-tbody">
+                    <tr><td colspan="2">Укажите дату заключения договора.</td></tr>
+                </tbody>
+            </table>
+        </div>
+        <div class="muted" id="mfo-psk-source" style="margin-top:8px;"></div>
+        <div class="muted" style="margin-top:8px;">
+            Предельные значения ПСК устанавливаются Банком России ежеквартально (ч. 11 ст. 6 ФЗ № 353-ФЗ)
+            и применяются к договорам, заключённым в соответствующем календарном квартале. Калькулятор
+            берёт значения именно для квартала даты заключения договора (архив с I квартала 2015 г.),
+            а не последние опубликованные. После истечения срока займа применяется категория,
+            соответствующая фактическому сроку пользования и сумме займа. Таблица выше показывает
+            значения для даты заключения, указанной в форме.
+        </div>
+    </details>
+
+    <details style="margin-top:10px;">
+        <summary style="cursor:pointer;font-weight:600;color:#37474f;">Когда ограничения не применяются</summary>
+        <div class="note" style="margin-top:10px;">
+            <ul style="margin-left:18px;line-height:1.55;">
+                <li>
+                    <b>Договоры, заключённые до 28.01.2019</b> — ограничения дневной ставки и
+                    потолок переплаты не применяются (ФЗ № 554-ФЗ обратной силы не имеет).
+                    После истечения срока проценты исчисляются в пределах предельного значения
+                    ПСК, а для договоров до 01.07.2014 — по средневзвешенной процентной ставке
+                    Банка России по кредитам физическим лицам (п. 9 Обзора судебной практики,
+                    утв. Президиумом ВС РФ 27.09.2017).
+                </li>
+                <li>
+                    <b>Займы без обеспечения до 10 000 ₽ на срок до 15 дней</b> — при соблюдении
+                    условий ст. 6.2 ФЗ № 353-ФЗ не применяются предельная дневная ставка
+                    (ч. 23 ст. 5) и ограничение ПСК (ч. 11 ст. 6): действует лимит фиксируемой
+                    суммы платежей 15% от суммы займа (30% для договоров до 01.07.2023)
+                    и неустойка 0,1% в день от просроченной задолженности.
+                </li>
+                <li>
+                    <b>Займы на срок свыше 365 дней</b> — потолок переплаты (ч. 24 ст. 5)
+                    не применяется; действуют только предельная дневная ставка и ПСК.
+                </li>
+                <li>
+                    <b>Решения Банка России о неприменении ПСК</b> — Банк России периодически
+                    освобождает отдельные категории кредиторов и займов от ограничения ПСК
+                    (например, в I квартале 2025 г. — по большинству категорий для банков, КПК
+                    и ломбардов; в 2026 г. — по займам МФО, обеспеченным ипотекой). Для таких
+                    займов сверяйтесь с актуальными решениями Совета директоров Банка России.
+                </li>
+            </ul>
+        </div>
+    </details>
 </div>
+</div>
+
+
 
 <script>
 
@@ -1891,6 +2387,7 @@ pre {
 const DATA_PROXY_BASE = 'https://functions.yandexcloud.net/d4eikb7q338sph0h5u66';
 let liveKeyRatesLoaded = false;
 let liveCpiLoaded = false;
+let livePskLoaded = false;
 
 async function fetchLiveKeyRates() {
     try {
@@ -1950,6 +2447,30 @@ async function fetchLiveCpi() {
     }
 }
 
+// Онлайн-обновление предельных значений ПСК для микрозаймов.
+// Маршрут ?route=psk на прокси-сервере необязателен: если он не поддерживается,
+// калькулятор молча использует встроенную таблицу (без предупреждения пользователю).
+async function fetchLivePsk() {
+    try {
+        const response = await fetch(DATA_PROXY_BASE + '?route=psk');
+        if (!response.ok) throw new Error('HTTP ' + response.status);
+        const data = await response.json();
+        if (!data || !data.ok || !Array.isArray(data.unsecured) || data.unsecured.length === 0) {
+            throw new Error('Некорректный или пустой ответ API');
+        }
+        if (typeof window.applyLivePsk === 'function') {
+            window.applyLivePsk(data);
+            livePskLoaded = true;
+            console.log('[psk] Обновлено. Квартал: ' + (data.quarter || 'неизвестно'));
+            updateDataStatusBadge('psk', true);
+        }
+    } catch (error) {
+        // Фолбэк на встроенную таблицу ПСК — бейдж покажет встроенный квартал.
+        console.warn('[psk] Онлайн-обновление недоступно, используется встроенная таблица:', error.message);
+        updateDataStatusBadge('psk', false, error.message);
+    }
+}
+
 async function fetchLiveCalendarYear(year) {
     try {
         const response = await fetch(DATA_PROXY_BASE + '?route=calendar&year=' + year);
@@ -1962,34 +2483,96 @@ async function fetchLiveCalendarYear(year) {
     }
 }
 
+// Текст актуального значения для бейджа статуса данных
+function badgeValueText(source) {
+    try {
+        if (source === 'key-rate') {
+            if (typeof GK395KEYRATES !== 'undefined' && GK395KEYRATES.length) {
+                const last = GK395KEYRATES[GK395KEYRATES.length - 1];
+                /*
+                   API ЦБ возвращает ежедневные строки: показываем дату,
+                   с которой действует текущее значение ставки (начало
+                   серии одинаковых значений), а не последнюю дату ряда.
+                */
+                let i = GK395KEYRATES.length - 1;
+                while (i > 0 && GK395KEYRATES[i - 1].rate === last.rate) {
+                    i -= 1;
+                }
+                const effective = GK395KEYRATES[i];
+                const rate = String(Number(effective.rate.toFixed(2))).replace('.', ',');
+                const parts = effective.from.split('-');
+                return rate + '% с ' + parts[2] + '.' + parts[1] + '.' + parts[0];
+            }
+        } else if (source === 'cpi') {
+            if (typeof CPITABLE !== 'undefined') {
+                const months = Object.keys(CPITABLE).sort();
+                const last = months[months.length - 1];
+                if (last) {
+                    const idx = String(Number(CPITABLE[last].toFixed(2))).replace('.', ',');
+                    const parts = last.split('-');
+                    return idx + '% (' + parts[1] + '.' + parts[0] + ')';
+                }
+            }
+        } else if (source === 'psk') {
+            if (typeof MFO_PSK_QUARTER !== 'undefined' && MFO_PSK_QUARTER) {
+                return MFO_PSK_QUARTER;
+            }
+        }
+    } catch (e) { /* данные ещё не готовы — покажем статус без значения */ }
+    return null;
+}
+
 function updateDataStatusBadge(source, success, errorMessage) {
     const badgeId = 'data-status-' + source;
+    let holder = document.getElementById('data-status-badges');
+    if (!holder) {
+        holder = document.createElement('div');
+        holder.id = 'data-status-badges';
+        holder.style.display = 'flex';
+        holder.style.flexWrap = 'wrap';
+        holder.style.justifyContent = 'flex-end';
+        holder.style.gap = '6px';
+        holder.style.padding = '8px 16px 0';
+        var anchor = document.querySelector('.container .tabs-wrap');
+        if (anchor && anchor.parentNode) {
+            anchor.parentNode.insertBefore(holder, anchor);
+        } else {
+            document.body.appendChild(holder);
+        }
+    }
     let badge = document.getElementById(badgeId);
     if (!badge) {
         badge = document.createElement('div');
         badge.id = badgeId;
-        badge.style.position = 'fixed';
-        badge.style.bottom = (8 + (source === 'cpi' ? 28 : 0)) + 'px';
-        badge.style.right = '8px';
-        badge.style.fontSize = '11px';
-        badge.style.padding = '4px 8px';
-        badge.style.borderRadius = '4px';
-        badge.style.zIndex = '9999';
+        badge.style.fontSize = '12px';
+        badge.style.lineHeight = '1.5';
+        badge.style.padding = '5px 10px';
+        badge.style.borderRadius = '6px';
         badge.style.fontFamily = 'inherit';
-        badge.style.maxWidth = '300px';
+        badge.style.maxWidth = '460px';
         badge.style.textAlign = 'right';
-        document.body.appendChild(badge);
+        badge.style.whiteSpace = 'nowrap';
+        badge.style.pointerEvents = 'auto';
+        holder.appendChild(badge);
     }
     badge.style.background = success ? '#e8f5e9' : '#fff3e0';
     badge.style.color = success ? '#1b5e20' : '#e65100';
-    const label = source === 'key-rate' ? 'Ключевая ставка' : 'ИПЦ';
-    badge.textContent = label + ': ' + (success ? 'обновлено' : 'встроенные данные');
-    badge.title = success ? 'Данные получены из API.' : ('Онлайн-обновление недоступно. Причина: ' + (errorMessage || 'неизвестная ошибка'));
+    const label = source === 'key-rate' ? 'Ключевая ставка ЦБ'
+        : (source === 'psk' ? 'ПСК МФО' : 'ИПЦ');
+    const value = badgeValueText(source);
+    // На бейдже видно само актуальное значение (даже если онлайн недоступен — встроенное)
+    badge.innerHTML = label + ': <b>' + (value || (success ? 'обновлено' : 'встроенные данные')) + '</b>';
+    badge.title = value
+        ? (success
+            ? 'Актуальное значение, данные получены онлайн.'
+            : 'Онлайн-обновление недоступно — показано встроенное значение. Причина: ' + (errorMessage || 'неизвестная ошибка'))
+        : (success ? 'Данные получены из API.' : 'Онлайн-обновление недоступно. Причина: ' + (errorMessage || 'неизвестная ошибка'));
 }
 
 document.addEventListener('DOMContentLoaded', function () {
-    fetchLiveKeyRates();
-    fetchLiveCpi();
+    // Онлайн-обновление ключевой ставки и ИПЦ выполняет единый блок
+    // «Автообновление данных ЦБ РФ и Росстата» (см. ниже по файлу),
+    // поэтому здесь повторный запрос не делается.
 });
 
 // ============================================================
@@ -4598,6 +5181,83 @@ function toggleLimitationOrderFields() {
         used === 'yes' ? 'block' : 'none';
 }
 
+/* Переключение режима задания платежей: вручную / периодические платежи */
+function toggleLimitationMode() {
+    const mode = document.getElementById('lim-mode').value;
+    document.getElementById('lim-manual-block').style.display =
+        mode === 'auto' ? 'none' : 'block';
+    document.getElementById('lim-auto-block').style.display =
+        mode === 'auto' ? 'block' : 'none';
+}
+
+function limitationIsAutoMode() {
+    const modeEl = document.getElementById('lim-mode');
+    return !!modeEl && modeEl.value === 'auto';
+}
+
+/* Добавление месяцев с сохранением дня месяца (клампинг для коротких месяцев) */
+function limitationClampAddMonths(date, months) {
+    const result = new Date(date.getFullYear(), date.getMonth(), 1);
+    result.setMonth(result.getMonth() + months);
+    const daysInMonth = new Date(
+        result.getFullYear(), result.getMonth() + 1, 0
+    ).getDate();
+    const day = Math.min(date.getDate(), daysInMonth);
+    result.setDate(day);
+    return result;
+}
+
+/*
+   Генерация периодических платежей для автоматического режима:
+   ежемесячно, в день месяца первого просроченного платежа,
+   до даты последнего платежа по графику включительно.
+*/
+function limitationGenerateSchedulePayments() {
+    const firstValue = document.getElementById('lim-auto-first-missed').value;
+    const lastValue = document.getElementById('lim-auto-last-payment').value;
+    if (!firstValue || !lastValue) {
+        throw new Error(
+            'Укажите дату первого просроченного платежа и дату последнего платежа по графику.'
+        );
+    }
+    const firstDate = parseDate(firstValue);
+    const lastDate = parseDate(lastValue);
+    if (lastDate < firstDate) {
+        throw new Error(
+            'Дата последнего платежа не может быть раньше даты первой просрочки.'
+        );
+    }
+    const sumValue = document.getElementById('lim-auto-sum').value;
+    const sum = parseFloat(sumValue);
+    const hasSum = sumValue !== '' && Number.isFinite(sum) && sum > 0;
+
+    const payments = [];
+    let cursor = new Date(firstDate);
+    let guard = 0;
+    while (cursor <= lastDate && guard < 1200) {
+        payments.push({
+            number: payments.length + 1,
+            dueDate: new Date(cursor),
+            sum: hasSum ? sum : 0,
+            status: 'unpaid',
+            sumProvided: hasSum
+        });
+        cursor = limitationClampAddMonths(cursor, 1);
+        guard += 1;
+    }
+    if (guard >= 1200) {
+        throw new Error(
+            'Слишком большой период между первой просрочкой и последним платежом (более 100 лет). Проверьте даты.'
+        );
+    }
+    if (!payments.length) {
+        throw new Error(
+            'Не удалось построить график платежей — проверьте даты.'
+        );
+    }
+    return payments;
+}
+
 function toggleLimitationClaimProcedureFields() {
     const used = document.getElementById(
         'lim-claim-procedure-used'
@@ -4710,6 +5370,11 @@ function calcLimitationEarlyDemand(
 /* === КОНЕЦ НОВЫХ ФУНКЦИЙ === */
 
 function limitationGetPayments() {
+    /* Автоматический режим: периодические платежи по графику */
+    if (limitationIsAutoMode()) {
+        return limitationGenerateSchedulePayments();
+    }
+
     const payments = [];
     document.querySelectorAll('#payment-tbody tr').forEach((row, index) => {
         const dueDateValue = row.querySelector(
@@ -4764,10 +5429,23 @@ function limitationGetSuspensionPeriods() {
                 'Дата отмены судебного приказа не может быть раньше даты обращения.'
             );
         }
+        /*
+           Охват судебного приказа: приостановление действует только по
+           платежам, вошедшим в приказ. Если пользователь не указал дату,
+           считается, что приказ выдан по всей задолженности, существовавшей
+           на дату подачи заявления (платежи, срок исполнения которых
+           наступил не позднее этой даты) — определение ВС РФ
+           от 21.04.2026 № 18-КГ26-19-К4.
+        */
+        const coverageValue = document.getElementById('lim-order-coverage').value;
+        const appliesUntil = coverageValue
+            ? parseDate(coverageValue)
+            : orderDate;
         periods.push({
             type: 'Судебный приказ',
             start: orderDate,
-            end: cancelDate
+            end: cancelDate,
+            appliesUntil
         });
     }
 
@@ -4826,11 +5504,46 @@ function limitationApplySuspension(limitationStart, limitationEnd, periods) {
     sortedPeriods.forEach(period => {
         if (period.start > finalEnd) return;
         const actualStart = period.start < limitationStart ? limitationStart : period.start;
-        const actualEnd = period.end > finalEnd ? finalEnd : period.end;
-        if (actualEnd < actualStart) return;
+        if (period.end < actualStart) return;
 
-        const days = Math.floor((actualEnd - actualStart) / 86400000) + 1;
         const endBeforeSuspension = new Date(finalEnd);
+
+        if (period.end >= finalEnd) {
+            /*
+               Период судебной защиты полностью накрывает оставшуюся часть
+               срока (в том числе когда судебный приказ отменён уже после
+               первоначальной даты истечения срока): течение срока
+               «замораживается» и возобновляется после отмены приказа,
+               а к остатку срока применяется то же правило о шести месяцах
+               (пункт 1 статьи 204 ГК РФ, пункты 17 и 18 постановления
+               Пленума ВС РФ от 29.09.2015 № 43).
+            */
+            const remainingDays = Math.floor(
+                (finalEnd - actualStart) / 86400000
+            );
+            finalEnd = limitationAddDays(period.end, remainingDays);
+            let extendedToSixMonths = false;
+            if (remainingDays < 180) {
+                finalEnd = limitationAddMonths(period.end, 6);
+                extendedToSixMonths = true;
+            }
+            appliedPeriods.push({
+                type: period.type,
+                periodStart: period.start,
+                periodEnd: period.end,
+                actualStart,
+                actualEnd: new Date(period.end),
+                days: remainingDays,
+                fullSuspension: true,
+                endBeforeSuspension,
+                endAfterSuspension: new Date(finalEnd),
+                extendedToSixMonths
+            });
+            return;
+        }
+
+        const actualEnd = period.end;
+        const days = Math.floor((actualEnd - actualStart) / 86400000) + 1;
         finalEnd = limitationAddDays(finalEnd, days);
         const remainingDays = Math.floor((finalEnd - period.end) / 86400000);
         let extendedToSixMonths = false;
@@ -4854,6 +5567,15 @@ function limitationApplySuspension(limitationStart, limitationEnd, periods) {
 }
 
 function limitationGetDeadline(dueDate, acknowledgmentDate, suspensionPeriods) {
+    /*
+       Периоды приостановления с границей применимости (appliesUntil —
+       охват судебного приказа) действуют только по платежам, вошедшим
+       в приказ: по остальным платежам срок продолжал течь
+       (определение ВС РФ от 21.04.2026 № 18-КГ26-19-К4).
+    */
+    const applicablePeriods = suspensionPeriods.filter(
+        period => !period.appliesUntil || dueDate <= period.appliesUntil
+    );
     const originalStartDate = limitationAddDays(dueDate, 1);
     const originalEndDate = limitationAddYears(originalStartDate, 3);
     let startDate = new Date(originalStartDate);
@@ -4865,7 +5587,7 @@ function limitationGetDeadline(dueDate, acknowledgmentDate, suspensionPeriods) {
         startDate = limitationAddDays(acknowledgmentDate, 1);
         endDateBeforeSuspension = limitationAddYears(startDate, 3);
     }
-    const suspensionResult = limitationApplySuspension(startDate, endDateBeforeSuspension, suspensionPeriods);
+    const suspensionResult = limitationApplySuspension(startDate, endDateBeforeSuspension, applicablePeriods);
     let finalEndDate = suspensionResult.finalEnd;
     const objectiveLimit = limitationAddYears(dueDate, 10);
     const objectiveCapApplied = finalEndDate > objectiveLimit;
@@ -4908,6 +5630,238 @@ function limitationBuildReasoning(row, claimDate) {
     if (d.objectiveCapApplied) text += ` При этом применён предельный десятилетний срок исковой давности, истекающий ${limitationDateText(d.objectiveLimit)} (пункт 2 статьи 196 ГК РФ).`;
     text += ` Итоговый срок исковой давности истекал ${limitationDateText(d.endDate)}. Поскольку иск предъявлен ${limitationDateText(claimDate)}, срок исковой давности по данному платежу ${row.isExpired ? 'пропущен' : 'не пропущен'}.`;
     return text;
+}
+
+/* ============================================================
+   АВТОМАТИЧЕСКИЙ РЕЖИМ: ГРАНИЦА СРОКА И ФОРМУЛИРОВКА
+   ============================================================ */
+
+/* Приблизительное форматирование длительности: «1 год 5 месяцев 3 дня» */
+function limitationFormatDuration(ms) {
+    if (ms < 0) ms = 0;
+    const totalDays = Math.floor(ms / 86400000);
+    const years = Math.floor(totalDays / 365);
+    const months = Math.floor((totalDays - years * 365) / 30);
+    const days = totalDays - years * 365 - months * 30;
+    const parts = [];
+    if (years) {
+        parts.push(`${years} ${limitationPlural(years, 'год', 'года', 'лет')}`);
+    }
+    if (months) {
+        parts.push(
+            `${months} ${limitationPlural(months, 'месяц', 'месяца', 'месяцев')}`
+        );
+    }
+    if (days && parts.length < 2) {
+        parts.push(
+            `${days} ${limitationPlural(days, 'день', 'дня', 'дней')}`
+        );
+    }
+    if (!parts.length) return 'менее одного дня';
+    return parts.join(' ');
+}
+
+function limitationPlural(number, one, few, many) {
+    const mod10 = number % 10;
+    const mod100 = number % 100;
+    if (mod10 === 1 && mod100 !== 11) return one;
+    if (mod10 >= 2 && mod10 <= 4 && (mod100 < 10 || mod100 >= 20)) return few;
+    return many;
+}
+
+/* Оставшаяся часть срока исковой давности на дату обращения за приказом */
+function limitationRemainingAtOrder(orderDate, firstDueDate) {
+    const elapsed = orderDate - firstDueDate;
+    const fullTerm = limitationAddYears(firstDueDate, 3) - firstDueDate;
+    return fullTerm - elapsed;
+}
+
+/* Граница пропуска срока по периодическим платежам */
+function limitationBuildBoundary(rows) {
+    const unpaid = rows
+        .filter(row => row.status !== 'paid')
+        .sort((a, b) => a.dueDate - b.dueDate);
+    const expired = unpaid.filter(row => row.isExpired);
+    const active = unpaid.filter(row => !row.isExpired);
+
+    /*
+       С учётом охвата судебного приказа срок может быть не пропущен
+       по ранним платежам (вошедшим в приказ), пропущен по средним
+       и снова не пропущен по поздним. Граница ищется после последнего
+       пропущенного платежа; платежи в сроке до первого пропущенного
+       выделяются отдельно (защищены приказом).
+    */
+    const lastExpiredDue = expired.length
+        ? expired[expired.length - 1].dueDate
+        : null;
+    const firstExpiredDue = expired.length ? expired[0].dueDate : null;
+    const activeAfterExpired = lastExpiredDue
+        ? active.filter(row => row.dueDate > lastExpiredDue)
+        : active;
+    const activeBeforeExpired = firstExpiredDue
+        ? active.filter(row => row.dueDate < firstExpiredDue)
+        : [];
+
+    return {
+        total: unpaid.length,
+        expiredCount: expired.length,
+        activeCount: active.length,
+        firstExpired: firstExpiredDue,
+        lastExpired: lastExpiredDue,
+        firstActive: activeAfterExpired.length
+            ? activeAfterExpired[0].dueDate
+            : null,
+        lastActive: active.length ? active[active.length - 1].dueDate : null,
+        firstDue: unpaid.length ? unpaid[0].dueDate : null,
+        lastDue: unpaid.length ? unpaid[unpaid.length - 1].dueDate : null,
+        expiredSum: expired.reduce((acc, row) => acc + row.sum, 0),
+        activeSum: active.reduce((acc, row) => acc + row.sum, 0),
+        firstRow: unpaid.length ? unpaid[0] : null,
+        lastRow: unpaid.length ? unpaid[unpaid.length - 1] : null,
+        protectedInTimeCount: activeBeforeExpired.length,
+        protectedInTimeFrom: activeBeforeExpired.length
+            ? activeBeforeExpired[0].dueDate
+            : null,
+        protectedInTimeTo: activeBeforeExpired.length
+            ? activeBeforeExpired[activeBeforeExpired.length - 1].dueDate
+            : null
+    };
+}
+
+/*
+   Формулировка для процессуального документа (автоматический режим).
+   Подставляет расчётные значения в текст, аналогичный примерному
+   образцу пользователя, со ссылками на ст. 196, п. 2 ст. 200 ГК РФ,
+   п. 24 Пленума ВС РФ № 43, ст. 201, п. 1 ст. 204 ГК РФ,
+   п. 17–18 Пленума ВС РФ № 43.
+*/
+function limitationBuildAutoFormulation(rows, claimDate, suspensionPeriods) {
+    const boundary = limitationBuildBoundary(rows);
+    const firstRow = boundary.firstRow;
+    const lastRow = boundary.lastRow;
+
+    const plaintiffRaw = document.getElementById('lim-auto-plaintiff').value.trim();
+    const defendantRaw = document.getElementById('lim-auto-defendant').value.trim();
+    const cessionUsed = document.getElementById('lim-auto-cession').checked;
+
+    const contractDateValue = document.getElementById(
+        'lim-auto-contract-date'
+    ).value;
+    const contractMonthsValue = document.getElementById(
+        'lim-auto-contract-months'
+    ).value;
+    const hasContract =
+        contractDateValue &&
+        contractMonthsValue &&
+        Number.isInteger(Number(contractMonthsValue)) &&
+        Number(contractMonthsValue) > 0;
+    const contractDate = hasContract ? parseDate(contractDateValue) : null;
+    const contractMonths = hasContract ? Number(contractMonthsValue) : null;
+    const contractEnd = hasContract
+        ? limitationClampAddMonths(contractDate, contractMonths)
+        : null;
+
+    const orderPeriod = suspensionPeriods.find(
+        period => period.type === 'Судебный приказ'
+    );
+
+    const parts = [];
+
+    parts.push(
+        'В силу статьи 196 Гражданского кодекса Российской Федерации общий срок исковой давности составляет три года.'
+    );
+    parts.push(
+        'Согласно пункту 2 статьи 200 Гражданского кодекса Российской Федерации по обязательствам с определённым сроком исполнения течение исковой давности начинается по окончании срока исполнения.'
+    );
+    parts.push(
+        'При этом, согласно разъяснениям, изложенным в пункте 24 постановления Пленума Верховного Суда Российской Федерации от 29 сентября 2015 года № 43 «О некоторых вопросах, связанных с применением норм Гражданского кодекса Российской Федерации об исковой давности», по обязательствам, предусматривающим исполнение в виде периодических платежей, срок исковой давности исчисляется отдельно по каждому платежу.'
+    );
+    if (cessionUsed) {
+        parts.push(
+            'В соответствии со статьёй 201 Гражданского кодекса Российской Федерации перемена лиц в обязательстве не влечёт изменения срока исковой давности и порядка его исчисления.'
+        );
+    }
+
+    if (hasContract) {
+        parts.push(
+            `Как следует из материалов дела, кредитный договор заключён ${limitationDateText(contractDate)} на срок ${contractMonths} ${limitationPlural(contractMonths, 'месяц', 'месяца', 'месяцев')} (до ${limitationDateText(contractEnd)})${defendantRaw ? `, должником по которому является ${defendantRaw}` : ''}.`
+        );
+        parts.push(
+            `Первая просрочка платежа допущена ${limitationDateText(boundary.firstDue)}.`
+        );
+    } else {
+        parts.push(
+            `Первая просрочка платежа допущена ${defendantRaw ? `${defendantRaw} ` : ''}по платёжному обязательству, срок исполнения которого наступил ${limitationDateText(boundary.firstDue)}.`
+        );
+    }
+
+    if (orderPeriod) {
+        const remainingMs = limitationRemainingAtOrder(
+            orderPeriod.start,
+            boundary.firstDue
+        );
+        parts.push(
+            `С заявлением о выдаче судебного приказа ${plaintiffRaw ? `${plaintiffRaw} ` : 'кредитор'}обратился ${limitationDateText(orderPeriod.start)}, то есть в пределах срока исковой давности: до истечения трёхлетнего срока по первому просроченному платежу от ${limitationDateText(boundary.firstDue)} оставалось ${limitationFormatDuration(remainingMs)}.`
+        );
+        parts.push(
+            `Определением мирового судьи от ${limitationDateText(orderPeriod.end)} судебный приказ был отменён.`
+        );
+        parts.push(
+            `Поскольку на момент обращения в суд с заявлением о вынесении судебного приказа срок исковой давности не истёк, в период осуществления судебной защиты с ${limitationDateText(orderPeriod.start)} по ${limitationDateText(orderPeriod.end)} срок исковой давности не тёк в силу пункта 1 статьи 204 Гражданского кодекса Российской Федерации (пункты 17 и 18 постановления Пленума Верховного Суда РФ от 29.09.2015 № 43), а после отмены судебного приказа ${limitationDateText(orderPeriod.end)} течение оставшейся части срока исковой давности (${limitationFormatDuration(remainingMs)}) возобновилось, в связи с чем срок исковой давности по самому первому просроченному платежу оканчивается ${limitationDateText(firstRow.limitationEnd)}.`
+        );
+        const extended = (firstRow.deadline.appliedPeriods || []).some(
+            period => period.extendedToSixMonths
+        );
+        if (extended) {
+            parts.push(
+                'Поскольку неистёкшая часть срока исковой давности составляла менее шести месяцев, она была удлинена до шести месяцев (пункт 18 постановления Пленума Верховного Суда РФ от 29.09.2015 № 43).'
+            );
+        }
+        /*
+           Охват приказа: приостановление действует только по платежам,
+           вошедшим в приказ; по остальным платежам срок продолжал течь
+           (определение ВС РФ от 21.04.2026 № 18-КГ26-19-К4).
+        */
+        const coveredRows = rows.filter(
+            row => row.status !== 'paid' && row.dueDate <= orderPeriod.appliesUntil
+        );
+        const uncoveredRows = rows.filter(
+            row => row.status !== 'paid' && row.dueDate > orderPeriod.appliesUntil
+        );
+        if (uncoveredRows.length) {
+            parts.push(
+                `При этом судебным приказом взыскивалась задолженность по периодическим платежам, срок исполнения которых наступал не позднее ${limitationDateText(orderPeriod.appliesUntil)}${coveredRows.length ? ` (платежи с ${limitationDateText(boundary.firstDue)} по ${limitationDateText(orderPeriod.appliesUntil)})` : ''}; в период судебной защиты срок исковой давности не тек только по этим платежам, тогда как по остальным периодическим платежам (с ${limitationDateText(uncoveredRows[0].dueDate)} по ${limitationDateText(boundary.lastDue)}) течение срока исковой давности продолжалось без изменений, если не имелось иных оснований для его приостановления или перерыва (определение Судебной коллегии по гражданским делам Верховного Суда РФ от 21.04.2026 № 18-КГ26-19-К4).`
+            );
+        }
+    }
+
+    if (boundary.expiredCount === 0) {
+        parts.push(
+            `С настоящим исковым заявлением ${plaintiffRaw ? `${plaintiffRaw} ` : 'истец'}обратился в суд ${limitationDateText(claimDate)}, то есть до истечения срока исковой давности по первоначальному платежу, а равно в пределах срока давности по всем последующим периодическим платежам, срок исполнения которых наступал в период до ${limitationDateText(boundary.lastDue)}.`
+        );
+    } else if (boundary.activeCount > 0) {
+        let mixedSentence =
+            `С настоящим исковым заявлением ${plaintiffRaw ? `${plaintiffRaw} ` : 'истец'}обратился в суд ${limitationDateText(claimDate)}. При этом срок исковой давности пропущен по платежам, срок исполнения которых наступал в период с ${limitationDateText(boundary.firstExpired)} по ${limitationDateText(boundary.lastExpired)} (то есть по ${boundary.expiredCount} из ${boundary.total} ${limitationPlural(boundary.total, 'платежу', 'платежам', 'платежам')}); по платежам, подлежавшим уплате начиная с ${limitationDateText(boundary.firstActive)} (первый платёж, по которому срок исковой давности не пропущен), а равно по всем последующим периодическим платежам до ${limitationDateText(boundary.lastDue)} включительно срок исковой давности не пропущен.`;
+        if (orderPeriod) {
+            const coveredInTime = rows.filter(
+                row => row.status !== 'paid' &&
+                    !row.isExpired &&
+                    row.dueDate <= orderPeriod.appliesUntil &&
+                    row.dueDate < boundary.firstExpired
+            );
+            if (coveredInTime.length) {
+                mixedSentence +=
+                    ` Срок исковой давности не пропущен также по ${coveredInTime.length} ${limitationPlural(coveredInTime.length, 'платежу', 'платежам', 'платежам')}, вошедшим в судебный приказ (с ${limitationDateText(coveredInTime[0].dueDate)} по ${limitationDateText(coveredInTime[coveredInTime.length - 1].dueDate)}): по ним течение срока было приостановлено на период судебной защиты, и после его окончания оставшаяся часть срока не истекла к дате обращения в суд.`;
+            }
+        }
+        parts.push(mixedSentence);
+    } else {
+        parts.push(
+            `С настоящим исковым заявлением ${plaintiffRaw ? `${plaintiffRaw} ` : 'истец'}обратился в суд ${limitationDateText(claimDate)}. При этом срок исковой давности пропущен по всем ${boundary.total} ${limitationPlural(boundary.total, 'платежу', 'платежам', 'платежам')} за период с ${limitationDateText(boundary.firstExpired)} по ${limitationDateText(boundary.lastExpired)}: срок исполнения последнего из них наступил ${limitationDateText(boundary.lastExpired)}, а его трёхлетний срок исковой давности истёк ${limitationDateText(lastRow.limitationEnd)}, то есть ранее даты обращения в суд.`
+        );
+    }
+
+    return parts.join(' ');
 }
 
 function calcLimitation() {
@@ -5024,8 +5978,11 @@ function calcLimitation() {
 
     const suspensionText = suspensionPeriods.length
         ? suspensionPeriods.map(period => {
+            const coverage = period.type === 'Судебный приказ' && period.appliesUntil
+                ? ` — по платежам, вошедшим в приказ (до ${limitationDateText(period.appliesUntil)} включительно)`
+                : '';
             return `${period.type}: ${limitationDateText(period.start)} — ` +
-                `${limitationDateText(period.end)}`;
+                `${limitationDateText(period.end)}${coverage}`;
         }).join('; ')
         : 'Не применялись';
 
@@ -5062,13 +6019,49 @@ function calcLimitation() {
     }
     // === КОНЕЦ БЛОКА ===
 
+    // === АВТОМАТИЧЕСКИЙ РЕЖИМ: ГРАНИЦА ПРОПУСКА СРОКА ===
+    let autoBoundaryBlock = '';
+    if (limitationIsAutoMode()) {
+        const boundary = limitationBuildBoundary(rows);
+        let boundaryLines;
+        if (boundary.expiredCount === 0) {
+            boundaryLines =
+                `Срок исковой давности НЕ ПРОПУЩЕН ни по одному платежу: даже по самому раннему\n` +
+                `платежу от ${limitationDateText(boundary.firstDue)} он истекает\n` +
+                `${limitationDateText(boundary.firstRow.limitationEnd)}, то есть позже даты обращения в суд.`;
+        } else if (boundary.activeCount === 0) {
+            boundaryLines =
+                `Срок исковой давности пропущен по ВСЕМ платежам (${boundary.total} из ${boundary.total}):\n` +
+                `последний платёж от ${limitationDateText(boundary.lastExpired)}, срок по нему истёк\n` +
+                `${limitationDateText(boundary.lastRow.limitationEnd)} — раньше даты обращения в суд.`;
+        } else {
+            boundaryLines =
+                `Первый платёж с пропущенным сроком: ${limitationDateText(boundary.firstExpired)}\n` +
+                `Последний платёж с пропущенным сроком: ${limitationDateText(boundary.lastExpired)}\n` +
+                (boundary.protectedInTimeCount
+                    ? `Платежи, вошедшие в судебный приказ (${limitationDateText(boundary.protectedInTimeFrom)} — ${limitationDateText(boundary.protectedInTimeTo)}): срок НЕ пропущен — приостановлен на период судебной защиты (${boundary.protectedInTimeCount} шт.)\n`
+                    : '') +
+                (boundary.firstActive
+                    ? `ДАТА, НАЧИНАЯ С КОТОРОЙ СРОК НЕ ПРОПУЩЕН: ${limitationDateText(boundary.firstActive)}\n` +
+                      `(первый платёж, по которому срок не пропущен; по нему и всем последующим\n` +
+                      `платежам до ${limitationDateText(boundary.lastDue)} иск подан в пределах срока).`
+                    : `Платежей с непропущенным сроком после пропущенных нет: срок не пропущен\n` +
+                      `только по платежам, вошедшим в судебный приказ.`);
+        }
+        autoBoundaryBlock =
+            `\nГРАНИЦА ПРОПУСКА СРОКА ИСКОВОЙ ДАВНОСТИ\n` +
+            `Периодические платежи: ${boundary.total}, с ${limitationDateText(boundary.firstDue)} по ${limitationDateText(boundary.lastDue)}\n` +
+            boundaryLines + '\n\n';
+    }
+    // === КОНЕЦ АВТОМАТИЧЕСКОГО РЕЖИМА ===
+
     resultDiv.className = 'result-box';
     resultDiv.textContent =
         `РАСЧЁТ СРОКА ИСКОВОЙ ДАВНОСТИ\n\n` +
         `Дата подачи иска: ${limitationDateText(claimDate)}\n` +
         `Обязательных платежей в таблице: ${payments.length}\n` +
         `Оплаченных платежей: ${paidCount}\n\n` +
-
+        autoBoundaryBlock +
         `ТРЕБОВАНИЯ С ИСТЁКШИМ СРОКОМ\n` +
         `Количество платежей: ${expiredCount}\n` +
         `Сумма платежей: ${limitationMoney(expiredSum)} руб.\n\n` +
@@ -5086,7 +6079,23 @@ function calcLimitation() {
 
     const reasoningDiv = document.getElementById('lim-reasoning');
     const reasoningRows = rows.filter(row => row.status !== 'paid');
-    if (reasoningRows.length) {
+
+    if (limitationIsAutoMode() && reasoningRows.length) {
+        /* Автоматический режим: единая формулировка вместо блоков по каждому платежу */
+        const formulation = limitationBuildAutoFormulation(
+            rows,
+            claimDate,
+            suspensionPeriods
+        );
+        reasoningDiv.style.display = 'block';
+        reasoningDiv.innerHTML =
+            `<div style="font-weight:700; margin-bottom:10px;">ФОРМУЛИРОВКА ДЛЯ ПРОЦЕССУАЛЬНОГО ДОКУМЕНТА</div>` +
+            `<div style="margin-bottom:12px; font-size:0.93em;">Готовый текст с подставленными расчётными значениями и ссылками на нормы. Скопируйте его в соответствующее поле документа.</div>` +
+            `<div style="margin:14px 0; padding:12px; border:1px solid #cfd8dc; border-radius:8px; background:#fff;">` +
+            `<div id="lim-auto-formulation" style="white-space:pre-wrap; line-height:1.55;">${formulation}</div>` +
+            `<button type="button" class="copy-btn" style="margin-top:10px;" onclick="copyResult('lim-auto-formulation')">📋 Копировать формулировку</button>` +
+            `</div>`;
+    } else if (reasoningRows.length) {
         reasoningDiv.style.display = 'block';
         reasoningDiv.innerHTML = `<div style="font-weight:700; margin-bottom:10px;">МОТИВИРОВОЧНЫЕ БЛОКИ ПО КАЖДОМУ ПЛАТЕЖУ</div>` +
             `<div style="margin-bottom:12px; font-size:0.93em;">Каждый блок подготовлен для самостоятельного копирования в проект судебного акта.</div>` +
@@ -8314,7 +9323,8 @@ const CPITABLE = {
     "2025-05":100.43,"2025-06":100.20,"2025-07":100.57,"2025-08":99.60,
     "2025-09":100.34,"2025-10":100.50,"2025-11":100.42,"2025-12":100.32,
     "2026-01":101.62,"2026-02":100.73,"2026-03":100.60,"2026-04":100.14,
-    "2026-05":100.17,"2026-06":100.87,"2026-07":100.54
+    "2026-05":100.17,"2026-06":100.87,"2026-07":100.54,"2026-08":99.92,
+    "2026-09":100.35
 };
 
 let cpiOverrides = {};
@@ -8398,7 +9408,7 @@ function renderCpiMonthInputs() {
     months.forEach(({year, month}) => {
         const key = `${year}-${String(month).padStart(2,'0')}`;
         const value = getCpiValue(year, month);
-        const source = cpiOverrides[key] !== undefined ? 'автозагрузка' : (CPITABLE[key] !== undefined ? 'встроенная таблица' : 'нет данных — заполните вручную');
+        const source = cpiOverrides[key] !== undefined ? 'ручной импорт' : (CPITABLE[key] !== undefined ? (typeof liveCpiLoaded !== 'undefined' && liveCpiLoaded ? 'онлайн (обновлено)' : 'встроенная таблица') : 'нет данных — заполните вручную');
         html += `<tr>
             <td style="padding:6px;border-bottom:1px solid #eceff1;">${monthNames[month-1]} ${year}</td>
             <td style="padding:6px;border-bottom:1px solid #eceff1;">
@@ -8853,6 +9863,19 @@ function calculateAlimony() {
 
 <!-- Правовая оговорка -->
 <div class="note" style="margin:20px 25px;"><strong>Правовая оговорка.</strong> Калькулятор является вспомогательным инструментом подготовки расчётов. Перед направлением в суд проверьте договор, первичные документы, действующую редакцию закона и применимую судебную практику. Неустойка рассчитывается без автоматического снижения: вопрос о применении статьи 333 ГК РФ разрешается судом. Расчёт срока исковой давности носит справочный характер; последствия её истечения применяются судом только по заявлению стороны.</div>
+<footer class="app-copyright" id="app-copyright">
+        © <span id="app-copyright-years">2026</span> RomichD. Все права защищены.<br>
+        «Универсальный юридический калькулятор» — программа для ЭВМ, охраняемая
+        в соответствии с ч. 4 ГК РФ (ст. 1259, 1261). Копирование, распространение и изменение
+        без согласия правообладателя не допускаются.
+</footer>
+<script>
+(function () {
+    var el = document.getElementById('app-copyright-years');
+    var y = new Date().getFullYear();
+    if (el && y > 2026) el.textContent = '2026–' + y;
+})();
+</script>
 
 <script>
 /* ===== Автообновление данных ЦБ РФ и Росстата: без кэша, автообновление, индикатор свежести и источника ===== */
@@ -8884,19 +9907,17 @@ function calculateAlimony() {
         var badge = document.getElementById('data-status-' + source);
         if (!badge) return;
         badge.style.cursor = 'pointer';
-        badge.title = 'Нажмите, чтобы принудительно обновить данные ЦБ РФ и Росстата';
         badge.onclick = function () { window.refreshLiveData(true); };
-        if (!success) return;
-        var name = source === 'key-rate' ? 'Ключевая ставка ЦБ' : 'ИПЦ Росстата';
-        if (dataSource === 'live') {
-            badge.style.background = '#e8f5e9';
-            badge.style.color = '#1b5e20';
-            badge.textContent = name + ': онлайн' + badgeFreshSuffix(source);
-        } else {
-            badge.style.background = '#fff3e0';
-            badge.style.color = '#e65100';
-            badge.textContent = name + ': встроенные данные (источник недоступен)' + badgeFreshSuffix(source);
-        }
+        /*
+           Текст бейджа (само актуальное значение) задаётся единой функцией
+           updateDataStatusBadge — здесь только клик-обработчик и подсказка,
+           чтобы не перезаписывать значение ставки/ИПЦ другим форматом.
+        */
+        var sourceNote = dataSource === 'live'
+            ? 'Источник: онлайн (API). '
+            : 'Источник: встроенные данные. ';
+        badge.title = sourceNote + badgeFreshSuffix(source) +
+            ' Нажмите, чтобы принудительно обновить данные ЦБ РФ и Росстата';
     }
 
     window.fetchLiveKeyRates = async function () {
@@ -8923,6 +9944,7 @@ function calculateAlimony() {
             liveKeyRatesLoaded = true;
             updateDataStatusBadge('key-rate', true);
             enhanceBadge('key-rate', true, data.source || 'live');
+            if (typeof window.renderGk395RateTable === 'function') window.renderGk395RateTable();
             console.log('[key-rate] Обновлено. Записей: ' + GK395KEYRATES.length + ', источник: ' + (data.source || 'live'));
         } catch (error) {
             console.error('[key-rate] Ошибка загрузки:', error);
@@ -8986,6 +10008,919 @@ function calculateAlimony() {
 })();
 </script>
 
+
+<script>
+// ============================================================
+// ВКЛАДКА 14: ЗАДОЛЖЕННОСТЬ ПО ДОГОВОРАМ МИКРОЗАЙМА
+// ============================================================
+
+// Ограничения ФЗ № 353-ФЗ в зависимости от даты заключения договора.
+// dailyCap — предельная дневная ставка (ч. 23 ст. 5, ФЗ № 554-ФЗ / № 613-ФЗ);
+// ceiling — потолок переплаты в % от суммы займа для займов на срок до года (ч. 24 ст. 5, ФЗ № 545-ФЗ).
+const MFO_LIMITS = [
+    { from: '2019-01-28', to: '2019-06-30', dailyCap: 1.5, ceiling: 250 },
+    { from: '2019-07-01', to: '2019-12-31', dailyCap: 1.5, ceiling: 200 },
+    { from: '2020-01-01', to: '2023-06-30', dailyCap: 1.0, ceiling: 150 },
+    { from: '2023-07-01', to: '2026-03-31', dailyCap: 0.8, ceiling: 130 },
+    { from: '2026-04-01', to: null, dailyCap: 0.8, ceiling: 100 }
+];
+
+// <PSK_HISTORY_BEGIN>
+// Архив предельных значений ПСК для МФО по кварталам ЗАКЛЮЧЕНИЯ договора (данные Банка России,
+// https://www.cbr.ru/statistics/bank_sector/psk/). Блок генерируется скриптом
+// .github/scripts/update_psk.py — не редактируйте вручную.
+// Ключ — «ГГГГ-К» (год и квартал заключения договора). pub — дата публикации, file — файл ЦБ.
+// u — займы без обеспечения: [макс. срок в днях | null = без ограничения, макс. сумма ₽ | null, ПСК % год. | null = не установлена];
+// s — займы с иным обеспечением (кроме залога): [макс. срок в днях | null, ПСК % год.].
+// m: true — категории сроков в файле ЦБ заданы в месяцах (30/60/180/365 = 1/2/6/12 мес.);
+// derived: true — в файле только среднерыночные значения, предельные = среднерыночные + 1/3 (ч. 11 ст. 6).
+const MFO_PSK_HISTORY = {
+    "2015-1": {"pub": "14.11.2014", "file": "9019/14112014_mfo.pdf", "derived": true, "m": true, "u": [[30, 30000, 914.785], [30, null, 334.753], [60, 30000, 468.305], [60, null, 53.848], [180, 30000, 379.452], [180, 100000, 373.167], [180, null, 43.42], [365, 30000, 267.563], [365, 60000, 237.748], [365, 100000, 246.377], [365, null, 39.865], [null, 30000, 129.801], [null, 60000, 123.316], [null, 100000, 80.204], [null, null, 49.967]], "s": [[365, 104.101], [null, 56.331]]},
+    "2015-2": {"pub": "13.02.2015", "file": "9018/13022015_mfo.pdf", "derived": true, "m": true, "u": [[30, 30000, 868.417], [30, null, 149.931], [60, 30000, 505.035], [60, null, 130.892], [180, 30000, 333.437], [180, 100000, 263.212], [180, null, 40.144], [365, 30000, 252.505], [365, 60000, 226.205], [365, 100000, 251.645], [365, null, 59.543], [null, 30000, 128.677], [null, 60000, 147.407], [null, 100000, 107.579], [null, null, 54.119]], "s": [[365, 116.429], [null, 73.304]]},
+    "2015-3": {"pub": "14.05.2015", "file": "9017/14052015_mfo.pdf", "derived": true, "m": true, "u": [[30, 30000, 856.448], [30, null, 131.895], [60, 30000, 557.867], [60, null, 127.239], [180, 30000, 331.636], [180, 100000, 339.569], [180, null, 53.54], [365, 30000, 252.164], [365, 60000, 244.235], [365, 100000, 234.428], [365, null, 31.099], [null, 30000, 154.531], [null, 60000, 166.972], [null, 100000, 99.243], [null, null, 88.473]], "s": [[365, 128.805], [null, 80.607]]},
+    "2015-4": {"pub": "14.08.2015", "file": "9016/14082015_mfo.pdf", "m": true, "u": [[30, 30000, 906.639], [30, null, 173.943], [60, 30000, 483.123], [60, null, 164.484], [180, 30000, 310.616], [180, 100000, 266.291], [180, null, 81.249], [365, 30000, 257.749], [365, 60000, 271.69], [365, 100000, 266.773], [365, null, 46.324], [null, 30000, 136.024], [null, 60000, 166.796], [null, 100000, 117.198], [null, null, 94.301]], "s": [[365, 147.476], [null, 92.018]]},
+    "2016-1": {"pub": "13.11.2015", "file": "9015/13112015_mfo.pdf", "m": true, "u": [[30, 30000, 880.213], [30, null, 139.464], [60, 30000, 425.488], [60, null, 174.565], [180, 30000, 305.138], [180, 100000, 307.95], [180, null, 72.606], [365, 30000, 228.55], [365, 60000, 240.171], [365, 100000, 262.967], [365, null, 44.745], [null, 30000, 102.835], [null, 60000, 95.128], [null, 100000, 90.915], [null, null, 77.061]], "s": [[365, 113.82], [null, 65.855]]},
+    "2016-2": {"pub": "15.02.2016", "file": "9014/15022016_mfo.pdf", "m": true, "u": [[30, 30000, 806.95], [30, null, 133.8], [60, 30000, 421.768], [60, null, 110.424], [180, 30000, 314.063], [180, 100000, 284.318], [180, null, 54.657], [365, 30000, 193.493], [365, 60000, 206.657], [365, 100000, 231.165], [365, null, 58.112], [null, 30000, 84.672], [null, 60000, 77.146], [null, 100000, 73.951], [null, null, 58.682]], "s": [[365, 111.629], [null, 78.174]]},
+    "2016-3": {"pub": "13.05.2016", "file": "9013/13052016_mfo.pdf", "m": true, "u": [[30, 30000, 818.195], [30, null, 154.941], [60, 30000, 410.463], [60, null, 139.825], [180, 30000, 283.141], [180, 100000, 324.709], [180, null, 61.304], [365, 30000, 185.495], [365, 60000, 207.168], [365, 100000, 244.648], [365, null, 48.771], [null, 30000, 75.127], [null, 60000, 88.925], [null, 100000, 74.849], [null, null, 53.824]], "s": [[365, 111.036], [null, 81.341]]},
+    "2016-4": {"pub": "16.08.2016", "file": "9012/16082016_mfo.pdf", "u": [[30, 30000, 817.569], [30, null, 153.068], [60, 30000, 401.585], [60, null, 121.024], [180, 30000, 282.32], [180, 100000, 292.661], [180, null, 59.613], [365, 30000, 191.544], [365, 100000, 192.14], [365, null, 50.8], [null, 30000, 78.048], [null, 60000, 71.359], [null, 100000, 62.255], [null, null, 56.401]], "s": [[365, 115.499], [null, 71.981]]},
+    "2017-1": {"pub": "15.11.2016", "file": "9011/15112016_mfo.pdf", "u": [[30, 30000, 795.152], [30, null, 150.277], [60, 30000, 413.356], [60, null, 123.628], [180, 30000, 283.693], [180, 100000, 320.737], [180, null, 57.863], [365, 30000, 188.235], [365, 100000, 207.957], [365, null, 47.921], [null, 30000, 74.217], [null, 60000, 70.347], [null, 100000, 63.627], [null, null, 45.255]], "s": [[365, 114.909], [null, 62.857]]},
+    "2017-2": {"pub": "14.02.2017", "file": "9010/14022017_mfo.pdf", "u": [[30, 30000, 799.156], [30, null, 140.344], [60, 30000, 414.128], [60, null, 122.269], [180, 30000, 304.26], [180, 100000, 327.057], [180, null, 75.484], [365, 30000, 186.708], [365, 100000, 214.309], [365, null, 46.575], [null, 30000, 75.372], [null, 60000, 68.624], [null, 100000, 61.737], [null, null, 44.716]], "s": [[365, 120.356], [null, 67.601]]},
+    "2017-3": {"pub": "16.05.2017", "file": "9009/16052017_mfo.pdf", "u": [[30, 30000, 799.081], [30, null, 140.318], [60, 30000, 404.564], [60, null, 112.852], [180, 30000, 305.644], [180, 100000, 336.375], [180, null, 72.303], [365, 30000, 186.648], [365, 100000, 216.419], [365, null, 49.433], [null, 30000, 75.771], [null, 60000, 71.888], [null, 100000, 62.319], [null, null, 45.533]], "s": [[365, 121.495], [null, 70.469]]},
+    "2017-4": {"pub": "16.08.2017", "file": "9008/16082017_mfo.pdf", "u": [[30, 30000, 795.636], [30, null, 135.637], [60, 30000, 401.627], [60, null, 124.264], [180, 30000, 307.228], [180, 100000, 349.341], [180, null, 77.28], [365, 30000, 194.019], [365, 100000, 213.636], [365, null, 46.851], [null, 30000, 72.408], [null, 60000, 65.583], [null, 100000, 60.859], [null, null, 44.653]], "s": [[365, 120.133], [null, 68.248]]},
+    "2018-1": {"pub": "16.11.2017", "file": "9007/16112017_mfo.pdf", "u": [[30, 30000, 819.423], [30, null, 132.543], [60, 30000, 404.773], [60, null, 124.132], [180, 30000, 305.819], [180, 100000, 354.796], [180, null, 75.132], [365, 30000, 200.004], [365, 100000, 219.295], [365, null, 50.237], [null, 30000, 71.576], [null, 60000, 64.769], [null, 100000, 60.829], [null, null, 43.392]], "s": [[365, 126.249], [null, 65.396]]},
+    "2018-2": {"pub": "14.02.2018", "file": "9006/14022018_mfo.pdf", "u": [[30, 30000, 820.085], [30, null, 145.533], [60, 30000, 399.84], [60, null, 125.06], [180, 30000, 313.247], [180, 100000, 357.917], [180, null, 79.125], [365, 30000, 197.552], [365, 100000, 226.972], [365, null, 49.467], [null, 30000, 72.945], [null, 60000, 60.739], [null, 100000, 57.331], [null, null, 42.976]], "s": [[365, 123.589], [null, 63.288]]},
+    "2018-3": {"pub": "16.05.2018", "file": "9005/16052018_mfo.pdf", "u": [[30, 30000, 817.219], [30, null, 137.848], [60, 30000, 398.257], [60, null, 132.505], [180, 30000, 312.597], [180, 100000, 371.641], [180, null, 78.583], [365, 30000, 195.692], [365, 100000, 222.477], [365, null, 47.991], [null, 30000, 72.561], [null, 60000, 60.701], [null, 100000, 56.939], [null, null, 42.48]], "s": [[365, 128.469], [null, 62.536]]},
+    "2018-4": {"pub": "16.08.2018", "file": "9004/16082018_mfo.pdf", "u": [[30, 30000, 841.783], [30, null, 136.668], [60, 30000, 400.924], [60, null, 132.953], [180, 30000, 314.54], [180, 100000, 378.2], [180, null, 76.015], [365, 30000, 198.171], [365, 100000, 206.595], [365, null, 48.036], [null, 30000, 72.573], [null, 60000, 66.755], [null, 100000, 62.517], [null, null, 41.887]], "s": [[365, 121.857], [null, 65.311]]},
+    "2019-1": {"pub": "16.11.2018", "file": "10400/16112018_mfo.pdf", "u": [[30, 30000, 850.429], [30, null, 141.939], [60, 30000, 392.281], [60, null, 128.387], [180, 30000, 317.348], [180, 100000, 384.861], [180, null, 72.205], [365, 30000, 196.632], [365, 100000, 206.908], [365, null, 47.377], [null, 30000, 72.391], [null, 60000, 66.232], [null, 100000, 62.215], [null, null, 42.649]], "s": [[365, 121.797], [null, 58.835]]},
+    "2019-2": {"pub": "14.02.2019", "file": "14324/14022019_mfo.pdf", "u": [[30, 30000, null], [30, null, 143.289], [60, 30000, 388.095], [60, null, 135.52], [180, 30000, 306.715], [180, 100000, 383.099], [180, null, 70.881], [365, 30000, 192.799], [365, 100000, 201.157], [365, null, 51.257], [null, 30000, 76.927], [null, 60000, 72.441], [null, 100000, 67.663], [null, null, 43.339]], "s": [[365, 125.524], [null, 56.232]]},
+    "2019-3": {"pub": "16.05.2019", "file": "19716/16052019_mfo.pdf", "u": [[30, 30000, 365], [30, null, 145.309], [60, 30000, 365], [60, null, 127.264], [180, 30000, 318.617], [180, 100000, 365], [180, null, 72.667], [365, 30000, 184.185], [365, 100000, 193.824], [365, null, 52.473], [null, 30000, 71.356], [null, 60000, 71.133], [null, 100000, 67.177], [null, null, 44.549]], "s": [[365, 130.773], [null, 55.633]]},
+    "2019-4": {"pub": "16.08.2019", "file": "22605/16082019_mfo.pdf", "u": [[30, 30000, 365], [30, null, 145.201], [60, 30000, 365], [60, null, 128.448], [180, 30000, 333.439], [180, 100000, 365], [180, null, 80.973], [365, 30000, 188.452], [365, 100000, 206.875], [365, null, 48.313], [null, 30000, 73.487], [null, 60000, 72.075], [null, 100000, 67.812], [null, null, 46.899]], "s": [[365, 126.999], [null, 61.933]]},
+    "2020-1": {"pub": "15.11.2019", "file": "24249/15112019_mfo.pdf", "u": [[30, 30000, 365], [30, null, 146.656], [60, 30000, 365], [60, null, 128.932], [180, 30000, 356.857], [180, 100000, 365], [180, null, 86.644], [365, 30000, 183.311], [365, 100000, 201.433], [365, null, 48.977], [null, 30000, 72.036], [null, 60000, 70.432], [null, 100000, 66.5], [null, null, 48.556]], "s": [[365, 127.704], [null, 61.879]]},
+    "2020-2": {"pub": "14.02.2020", "file": "27311/14022020_mfo.pdf", "u": [[30, 30000, 365], [30, null, 141.543], [60, 30000, 365], [60, null, 108.655], [180, 30000, 354.609], [180, 100000, 365], [180, null, 76.832], [365, 30000, 184.721], [365, 100000, 201.789], [365, null, 46.491], [null, 30000, 72.429], [null, 60000, 71.063], [null, 100000, 67.397], [null, null, 46.685]], "s": [[365, 132.584], [null, 64.809]]},
+    "2020-3": {"pub": "15.05.2020", "file": "27879/15052020_mfo.pdf", "u": [[30, 30000, 365], [30, null, 144.615], [60, 30000, 365], [60, null, 106.645], [180, 30000, 365], [180, 100000, 365], [180, null, 92.705], [365, 30000, 189.891], [365, 100000, 204.497], [365, null, 47.911], [null, 30000, 73.537], [null, 60000, 71.137], [null, 100000, 66.04], [null, null, 43.781]], "s": [[365, 128.311], [null, 66.804]]},
+    "2020-4": {"pub": "14.08.2020", "file": "29150/14082020_mfo.xlsx", "u": [[30, 30000, 365], [30, null, 150.897], [60, 30000, 365], [60, null, 111.813], [180, 30000, 365], [180, 100000, 365], [180, null, 61.977], [365, 30000, 188.149], [365, 100000, 193.317], [365, null, 43.944], [null, 30000, 65.28], [null, 60000, 63.287], [null, 100000, 58.547], [null, null, 39.483]], "s": [[365, 129.511], [null, 67.871]]},
+    "2021-1": {"pub": "16.11.2020", "file": "31443/16112020_mfo.xlsx", "u": [[30, 30000, 365], [30, null, 160.704], [60, 30000, 365], [60, null, 101.512], [180, 30000, 365], [180, 100000, 365], [180, null, 65.5], [365, 30000, 175.309], [365, 100000, 194.677], [365, null, 51.524], [null, 30000, 65.235], [null, 60000, 66.72], [null, 100000, 59.944], [null, null, 41.513]], "s": [[365, 128.965], [null, 64.212]]},
+    "2021-2": {"pub": "12.02.2021", "file": "31983/12022021_mfo.xlsx", "u": [[30, 30000, 365], [30, null, 167.76], [60, 30000, 365], [60, null, 112.82], [180, 30000, 365], [180, 100000, 365], [180, null, 58.671], [365, 30000, 178.399], [365, 100000, 196.28], [365, null, 49.891], [null, 30000, 63.548], [null, 60000, 62.709], [null, 100000, 50.285], [null, null, 39.557]], "s": [[365, 121.429], [null, 67.697]]},
+    "2021-3": {"pub": "14.05.2021", "file": "32288/14052021_mfo.xlsx", "u": [[30, 30000, 365], [30, null, 167.772], [60, 30000, 365], [60, null, 106.312], [180, 30000, 365], [180, 100000, 365], [180, null, 67.316], [365, 30000, 168.376], [365, 100000, 193.717], [365, null, 48.891], [null, 30000, 63.587], [null, 60000, 63.761], [null, 100000, 55.648], [null, null, 43.857]], "s": [[365, 122.992], [null, 66.517]]},
+    "2021-4": {"pub": "16.08.2021", "file": "35543/16082021_mfo.xlsx", "u": [[30, 30000, 365], [30, null, 161.641], [60, 30000, 365], [60, null, 107.247], [180, 30000, 365], [180, 100000, 365], [180, null, 72.381], [365, 30000, 157.76], [365, 100000, 193.677], [365, null, 54.275], [null, 30000, 62.921], [null, 60000, 66.567], [null, 100000, 56.335], [null, null, 44.353]], "s": [[365, 136.803], [null, 52.668]]},
+    "2022-1": {"pub": "16.11.2021", "file": "39321/16112021_mfo.xlsx", "u": [[30, 30000, 365], [30, null, 167.631], [60, 30000, 365], [60, null, 101.008], [180, 30000, 365], [180, 100000, 365], [180, null, 69.707], [365, 30000, 147.137], [365, 100000, 194.995], [365, null, 49.924], [null, 30000, 60.353], [null, 60000, 64.841], [null, 100000, 58.931], [null, null, 44.375]], "s": [[365, 129.949], [null, 50.527]]},
+    "2022-2": {"pub": "14.02.2022", "file": "39799/14022022_mfo.xlsx", "u": [[30, 30000, 365], [30, null, 176.471], [60, 30000, 365], [60, null, 98.927], [180, 30000, 365], [180, 100000, 365], [180, null, 68.618], [365, 30000, 155.05], [365, 100000, 196.509], [365, null, 53.979], [null, 30000, 55.499], [null, 60000, 64.15], [null, 100000, 59.342], [null, null, 43.484]], "s": [[365, 120.161], [null, 46.446]]},
+    "2022-3": {"pub": "16.05.2022", "file": "40982/16052022_mfo.xlsx", "u": [[30, 30000, 365], [30, null, 187.715], [60, 30000, 365], [60, null, 114.393], [180, 30000, 365], [180, 100000, 365], [180, null, 99.249], [365, 100000, 198.479], [365, null, 63.155], [null, 100000, 64.027], [null, null, 42.228]], "s": [[365, 124.653], [null, 51.489]]},
+    "2022-4": {"pub": "16.08.2022", "file": "42239/16082022_mfo.xlsx", "u": [[30, 30000, 365], [30, null, 234.8], [60, 30000, 365], [60, null, 218.985], [180, 30000, 365], [180, 100000, 365], [180, null, 84.605], [365, 100000, 239.807], [365, null, 95.615], [null, 100000, 69.113], [null, null, 63.101]], "s": [[365, 120.407], [null, 52.085]]},
+    "2023-1": {"pub": "16.11.2022", "file": "43467/16112022_mfo.xlsx", "u": [[30, 30000, 365], [30, null, 189.092], [60, 30000, 365], [60, null, 84.696], [180, 30000, 365], [180, 100000, 365], [180, null, 110.601], [365, 100000, 189.315], [365, null, 64.387], [null, 100000, 67.585], [null, null, 46.277]], "s": [[365, 134.401], [null, 55.299]]},
+    "2023-2": {"pub": "14.02.2023", "file": "43762/14022023_mfo.xlsx", "u": [[30, 30000, 365], [30, null, 157.377], [60, 30000, 365], [60, null, 202.636], [180, 30000, 365], [180, 100000, 365], [180, null, 96.393], [365, 100000, 206.073], [365, null, 76.22], [null, 100000, 69.479], [null, null, 53.263]], "s": [[365, 134.225], [null, 58.225]]},
+    "2023-3": {"pub": "16.05.2023", "file": "43983/16052023_mfo.xlsx", "u": [[30, 30000, 292], [30, null, 161.913], [60, 30000, 292], [60, null, 82.415], [180, 30000, 292], [180, 100000, 292], [180, null, 104.717], [365, 100000, 177.153], [365, null, 60.237], [null, 100000, 69.352], [null, null, 52.708]], "s": [[365, 135.635], [null, 59.636]]},
+    "2023-4": {"pub": "16.08.2023", "file": "46256/16082023_mfo.xlsx", "u": [[30, 30000, 292], [30, null, 172.036], [60, 30000, 292], [60, null, 241.433], [180, 30000, 292], [180, 100000, 292], [180, null, 104.048], [365, 100000, 201.749], [365, null, 68.967], [null, 100000, 73.105], [null, null, 54.483]], "s": [[365, 130.227], [null, 61.315]]},
+    "2024-1": {"pub": "16.11.2023", "file": "46581/16112023_mfo.xlsx", "u": [[30, 30000, 292], [30, null, 183.621], [60, 30000, 292], [60, null, 89.083], [180, 30000, 292], [180, 100000, 292], [180, null, 107.119], [365, 100000, 183.212], [365, null, 63.865], [null, 100000, 76.321], [null, null, 54.005]], "s": [[365, 133.241], [null, 63.224]]},
+    "2024-2": {"pub": "15.02.2024", "file": "48894/15022024_mfo.xlsx", "u": [[30, 30000, 292], [30, null, 175.591], [60, 30000, 292], [60, null, 239.579], [180, 30000, 292], [180, 100000, 292], [180, null, 117.284], [365, 100000, 198.581], [365, null, 76.021], [null, 100000, 72.613], [null, null, 54.38]], "s": [[365, 132.707], [null, 61.151]]},
+    "2024-3": {"pub": "16.05.2024", "file": "49155/16052024_mfo.xlsx", "u": [[30, 30000, 292], [30, null, 180.296], [60, 30000, 292], [60, null, 89.164], [180, 30000, 292], [180, 100000, 292], [180, null, 73.599], [365, 100000, 140.307], [365, null, 70.388], [null, 100000, 76.931], [null, null, 57.848]], "s": [[365, 128.975], [null, 64.247]]},
+    "2024-4": {"pub": "16.08.2024", "file": "50554/16082024_mfo.xlsx", "u": [[30, 30000, 292], [30, null, 146.805], [60, 30000, 292], [60, null, 154.84], [180, 30000, 292], [180, 100000, 292], [180, null, 87.796], [365, 100000, 141.56], [365, null, 71.595], [null, 100000, 72.336], [null, null, 57.984]], "s": [[365, 144.024], [null, 55.387]]},
+    "2025-1": {"pub": "15.11.2024", "file": "54827/15112024_mfo.xlsx", "u": [[30, 30000, 292], [30, null, 173.74], [60, 30000, 292], [60, null, 87.284], [180, 30000, 292], [180, 100000, 292], [180, null, 66.444], [365, 100000, 116.072], [365, null, 69.036], [null, 100000, 79.753], [null, null, 60.211]], "s": [[365, 145.849], [null, 55.496]]},
+    "2025-2": {"pub": "14.02.2025", "file": "55116/1402025_mfo.xlsx", "u": [[30, 30000, 292], [30, null, 185.46], [60, 30000, 292], [60, null, 154.155], [180, 30000, 292], [180, 100000, 292], [180, null, 54.268], [365, 100000, 136.389], [365, null, 52.42], [null, 100000, 72.588], [null, null, 65.671]], "s": [[365, 144.032], [null, 56.157]]},
+    "2025-3": {"pub": "16.05.2025", "file": "55873/16052025_mfo.xlsx", "u": [[30, 30000, 292], [30, null, 220.425], [60, 30000, 292], [60, null, 292], [180, 30000, 292], [180, 100000, 292], [180, null, 53.737], [365, 100000, 173.484], [365, null, 102.175], [null, 100000, 228.484], [null, null, 106.384]], "s": [[365, 141.605], [null, 63.005]]},
+    "2025-4": {"pub": "15.08.2025", "file": "57165/15082025_mfo.xlsx", "u": [[30, 30000, 292], [30, null, 219.973], [60, 30000, 292], [60, null, 189.487], [180, 30000, 292], [180, 100000, 292], [180, null, 54.439], [365, 100000, 152.956], [365, null, 59.568], [null, 100000, 85.431], [null, null, 79.041]], "s": [[365, 138.989], [null, 64.444]]},
+    "2026-1": {"pub": "14.11.2025", "file": "59400/14112025_mfo.xlsx", "u": [[30, 30000, 292], [30, null, 259.987], [60, 30000, 292], [60, null, 292], [180, 30000, 292], [180, 100000, 292], [180, null, 51.818], [365, 100000, 156.133], [365, null, 81.943], [null, 100000, 190.614], [null, null, 89.899]], "s": [[365, 122.61], [null, 73.3]]},
+    "2026-2": {"pub": "13.02.2026", "file": "59651/13022026_mfo.xlsx", "u": [[30, 30000, 292], [30, null, 237.44], [60, 30000, 292], [60, null, 213.884], [180, 30000, 292], [180, 100000, 292], [180, null, 62.921], [365, 100000, 158.248], [365, null, 52.292], [null, 100000, 98.396], [null, null, 78.884]], "s": [[365, 117.178], [null, 74.074]]},
+    "2026-3": {"pub": "15.05.2026", "file": "60973/15052026_mfo.xlsx", "u": [[30, 30000, 292], [30, null, 292], [60, 30000, 292], [60, null, 292], [180, 30000, 292], [180, 100000, 292], [180, null, 67.312], [365, 100000, 157.153], [365, null, 59.443], [null, 100000, 202.085], [null, null, 82.42]], "s": [[365, 112.541], [null, 89.309]]},
+    "2026-4": {"pub": "14.08.2026", "file": "62267/14082026_mfo.xlsx", "u": [[30, 30000, 292], [30, null, 270.128], [60, 30000, 292], [60, null, 276.079], [180, 30000, 292], [180, 100000, 292], [180, null, 67.152], [365, 100000, 161.253], [365, null, 46.81], [null, 100000, 114.437], [null, null, 84.223]], "s": [[365, 93.39], [null, 88.059]]},
+    "2027-1": {"pub": "16.11.2026", "file": "64518/16112026_mfo.xlsx", "u": [[30, 30000, 292], [30, null, 292], [60, 30000, 292], [60, null, 292], [180, 30000, 292], [180, 100000, 292], [180, null, 73.376], [365, 100000, 149.599], [365, null, 46.673], [null, 100000, 218.295], [null, null, 88.701]], "s": [[365, 100.592], [null, 82.428]]}
+};
+// <PSK_HISTORY_END>
+
+const MFO_ROMAN = ['', 'I', 'II', 'III', 'IV'];
+
+function mfoQuarterKey(date) {
+    return date.getFullYear() + '-' + (Math.floor(date.getMonth() / 3) + 1);
+}
+
+function mfoQuarterNum(key) {
+    const parts = String(key).split('-');
+    return Number(parts[0]) * 10 + Number(parts[1]);
+}
+
+function mfoQuarterLabel(key) {
+    const parts = String(key).split('-');
+    return MFO_ROMAN[Number(parts[1])] + ' квартал ' + parts[0];
+}
+
+function mfoQuarterLabelIn(key) {
+    // «во II квартале 2025 г.» / «в I квартале 2027 г.»
+    const parts = String(key).split('-');
+    const roman = MFO_ROMAN[Number(parts[1])];
+    return (roman === 'II' ? 'во ' : 'в ') + roman + ' квартале ' + parts[0] + ' г.';
+}
+
+function mfoPskKeys() {
+    return Object.keys(MFO_PSK_HISTORY).sort((a, b) => mfoQuarterNum(a) - mfoQuarterNum(b));
+}
+
+function mfoPskLatestKey() {
+    const keys = mfoPskKeys();
+    return keys.length ? keys[keys.length - 1] : null;
+}
+
+// Последний квартал, для которого в архиве есть значения ПСК (для бейджа данных).
+var MFO_PSK_QUARTER = mfoPskLatestKey() ? mfoQuarterLabel(mfoPskLatestKey()) : '';
+
+// Таблица предельных значений ПСК, применяемая к договору, заключённому в дату contractDate
+// (ч. 11 ст. 6 ФЗ № 353-ФЗ: значения, применяемые в календарном квартале заключения договора).
+// Возвращает { key, data, exact, requestedKey } или null, если значения ещё не устанавливались.
+function mfoPskTableFor(contractDate) {
+    const requestedKey = mfoQuarterKey(contractDate);
+    const keys = mfoPskKeys();
+    if (!keys.length) return null;
+    if (MFO_PSK_HISTORY[requestedKey]) {
+        return { key: requestedKey, data: MFO_PSK_HISTORY[requestedKey], exact: true, requestedKey };
+    }
+    const req = mfoQuarterNum(requestedKey);
+    if (req < mfoQuarterNum(keys[0])) return null; // до I квартала 2015 г. предельные значения для МФО не публиковались
+    // Квартал позже последнего в архиве (данные ещё не обновлены) — берём ближайший предыдущий
+    let best = keys[0];
+    for (const k of keys) if (mfoQuarterNum(k) <= req) best = k;
+    return { key: best, data: MFO_PSK_HISTORY[best], exact: false, requestedKey };
+}
+
+function mfoAddMonths(date, months) {
+    const d = new Date(date);
+    const day = d.getDate();
+    d.setDate(1);
+    d.setMonth(d.getMonth() + months);
+    const last = new Date(d.getFullYear(), d.getMonth() + 1, 0).getDate();
+    d.setDate(Math.min(day, last));
+    return d;
+}
+
+// Попадает ли фактический срок пользования (elapsed дней, на дату curDate) в категорию до maxDays.
+// Для старых файлов ЦБ (m: true) сроки заданы в месяцах: 30/60/180/365 = 1/2/6/12 мес.
+function mfoPskFitsDays(maxDays, elapsed, table, contractDate, curDate) {
+    if (maxDays === null || maxDays === undefined) return true;
+    if (table && table.m && contractDate && curDate) {
+        const months = { 30: 1, 60: 2, 180: 6, 365: 12 }[maxDays];
+        if (months) return curDate <= mfoAddMonths(contractDate, months);
+    }
+    return elapsed <= maxDays;
+}
+
+function mfoRound(v) { return Math.round((v + Number.EPSILON) * 100) / 100; }
+
+function mfoFmt(v) {
+    return mfoRound(v).toLocaleString('ru-RU', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+}
+
+function mfoPct(v) {
+    const s = String(Number(Number(v).toFixed(3)));
+    return s.replace('.', ',');
+}
+
+function mfoParseDate(value) {
+    if (!value) return null;
+    const parts = value.split('-');
+    if (parts.length !== 3) return null;
+    const d = new Date(Number(parts[0]), Number(parts[1]) - 1, Number(parts[2]));
+    return isNaN(d) ? null : d;
+}
+
+function mfoAddDays(date, days) {
+    const d = new Date(date);
+    d.setDate(d.getDate() + days);
+    return d;
+}
+
+function mfoIsoKey(date) {
+    return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`;
+}
+
+function mfoFormatDate(date) {
+    return date.toLocaleDateString('ru-RU');
+}
+
+function mfoGetLimits(contractDate) {
+    const iso = mfoIsoKey(contractDate);
+    for (const lim of MFO_LIMITS) {
+        if (iso >= lim.from && (lim.to === null || iso <= lim.to)) return lim;
+    }
+    return null; // договор заключён до 28.01.2019 — ограничения не применяются
+}
+
+// Предельное значение ПСК по категории займа: срок — фактический срок пользования (elapsed дней),
+// сумма — сумма займа; таблица — по кварталу заключения договора.
+// Возвращает { psk (null — не установлено), key, exact, requestedKey, pub, file } или null (нет таблицы).
+// periodFrom — начало периода, по которому определяется срок (по умолчанию — дата договора).
+function mfoGetPsk(days, amount, secured, contractDate, curDate, periodFrom) {
+    const t = mfoPskTableFor(contractDate);
+    if (!t) return null;
+    const from = periodFrom || contractDate;
+    const info = { psk: null, label: '', key: t.key, exact: t.exact, requestedKey: t.requestedKey, pub: t.data.pub, file: t.data.file, derived: !!t.data.derived };
+    const rows = mfoPskRows(t.data);
+    if (secured) {
+        for (let i = 0; i < t.data.s.length; i++) {
+            const cat = t.data.s[i];
+            if (mfoPskFitsDays(cat[0], days, t.data, from, curDate)) {
+                info.psk = cat[1]; info.label = rows[t.data.u.length + i].label; return info;
+            }
+        }
+    } else {
+        for (let i = 0; i < t.data.u.length; i++) {
+            const cat = t.data.u[i];
+            if (mfoPskFitsDays(cat[0], days, t.data, from, curDate) && (cat[1] === null || amount <= cat[1])) {
+                info.psk = cat[2]; info.label = rows[i].label; return info;
+            }
+        }
+    }
+    return info;
+}
+
+// Подписи категорий для справочной таблицы (по границам соседних категорий)
+function mfoPskDaysLabel(prev, max, months) {
+    if (months) {
+        const m = { 30: 1, 60: 2, 180: 6, 365: 12 };
+        const name = function (d) { return m[d] === 12 ? '1 года' : (m[d] === 1 ? '1 месяца' : m[d] + ' месяцев'); };
+        if (max === null) return 'свыше ' + (m[prev] === 12 ? '1 года' : name(prev));
+        if (!prev) return 'до ' + name(max);
+        return 'от ' + (m[prev] === 6 ? '6 месяцев' : m[prev]) + ' до ' + name(max);
+    }
+    if (max === null) return 'свыше ' + prev + ' дней';
+    if (!prev) return 'до ' + max + ' дней';
+    return (prev + 1) + '–' + max + ' дней';
+}
+
+function mfoPskAmountLabel(prev, max) {
+    const f = function (v) { return v.toLocaleString('ru-RU') + ' ₽'; };
+    if (max === null) return prev ? 'свыше ' + f(prev) : 'любая сумма';
+    if (!prev) return 'до ' + f(max);
+    return 'свыше ' + f(prev) + ' до ' + f(max);
+}
+
+// Строки таблицы ПСК с подписями категорий: [{ secured, label, psk }] — сначала u, затем s
+function mfoPskRows(data) {
+    const rows = [];
+    let prevDays = 0, prevAmount = 0, groupDays;
+    for (const cat of data.u) {
+        if (cat[0] !== groupDays) {
+            if (groupDays !== undefined) prevDays = groupDays;
+            groupDays = cat[0];
+            prevAmount = 0;
+        }
+        rows.push({ secured: false, psk: cat[2],
+            label: 'без обеспечения, ' + mfoPskDaysLabel(prevDays, cat[0], data.m) + ', ' + mfoPskAmountLabel(prevAmount, cat[1]) });
+        prevAmount = cat[1];
+    }
+    let prevS = 0;
+    for (const cat of data.s) {
+        rows.push({ secured: true, psk: cat[1],
+            label: 'с иным обеспечением (кроме залога), ' + mfoPskDaysLabel(prevS, cat[0], data.m) });
+        prevS = cat[0];
+    }
+    return rows;
+}
+
+// Перерисовка справочной таблицы ПСК: показываются значения для квартала даты заключения
+// договора, указанной в форме (а если дата не указана — последние опубликованные).
+function renderMfoPskRefTable() {
+    const dateEl = document.getElementById('mfo-date');
+    const contractDate = dateEl ? mfoParseDate(dateEl.value) : null;
+    let t = contractDate ? mfoPskTableFor(contractDate) : null;
+    const latest = mfoPskLatestKey();
+    if (!t && latest && !contractDate) t = { key: latest, data: MFO_PSK_HISTORY[latest], exact: true, requestedKey: latest };
+    const tbody = document.getElementById('mfo-psk-tbody');
+    const summary = document.getElementById('mfo-psk-summary');
+    const source = document.getElementById('mfo-psk-source');
+    if (!t) {
+        if (tbody) tbody.innerHTML = '<tr><td colspan="2">Для договоров, заключённых до 01.01.2015, предельные значения ПСК для МФО Банком России не публиковались.</td></tr>';
+        if (summary) summary.textContent = 'Справочно: предельные значения ПСК для МФО (на дату заключения договора)';
+        if (source) source.innerHTML = '';
+        return;
+    }
+    if (tbody) {
+        let html = '';
+        for (const row of mfoPskRows(t.data)) {
+            html += '<tr><td>' + row.label.charAt(0).toUpperCase() + row.label.slice(1) + '</td><td>' +
+                (row.psk === null ? 'не установлено' : mfoPct(row.psk)) + '</td></tr>';
+        }
+        tbody.innerHTML = html;
+    }
+    if (summary) {
+        summary.textContent = 'Справочно: предельные значения ПСК для МФО — для договоров, заключённых ' +
+            mfoQuarterLabelIn(t.key) + (t.exact ? '' : ' (последние имеющиеся данные)');
+    }
+    if (source) {
+        source.innerHTML = 'Источник: Банк России, опубликовано ' + t.data.pub + ' — ' +
+            '<a href="https://www.cbr.ru/Collection/Collection/File/' + t.data.file + '" target="_blank" rel="noopener">файл ' +
+            t.data.file.split('/').pop() + '</a>' +
+            (t.data.derived ? '. В файле приведены только среднерыночные значения — предельные рассчитаны как среднерыночные + 1/3 (ч. 11 ст. 6 ФЗ № 353-ФЗ).' : '.') +
+            (t.exact ? '' : ' <b>Внимание:</b> значений для ' + mfoQuarterLabel(t.requestedKey) + ' в архиве калькулятора нет — показан ' + mfoQuarterLabel(t.key) + '; проверьте данные на сайте ЦБ.');
+    }
+}
+
+
+// Онлайн-обновление ПСК: вызывается из fetchLivePsk() при успешной загрузке.
+// data = { quarter: 'IV квартал 2026', updated: '2026-08-14',
+//          unsecured: [{maxDays, maxAmount, psk}...], secured: [...] }
+// Значения добавляются в архив MFO_PSK_HISTORY именно для указанного квартала заключения
+// договора — значения других кварталов не затрагиваются.
+window.applyLivePsk = function (data) {
+    if (!data || typeof data !== 'object' || typeof data.quarter !== 'string') return;
+    const m = data.quarter.match(/^\s*([IV]+)\s+квартал\s+(\d{4})/);
+    if (!m) return;
+    const q = MFO_ROMAN.indexOf(m[1]);
+    if (q < 1) return;
+    const key = m[2] + '-' + q;
+    const days = function (v) { return (v === 'Infinity' || v === Infinity || v === null || v === undefined) ? null : Number(v); };
+    const okDays = function (v) { return v === null || Number.isFinite(v); };
+    const u = (Array.isArray(data.unsecured) ? data.unsecured : [])
+        .map(c => [days(c && c.maxDays), c && Number.isFinite(c.maxAmount) ? c.maxAmount : null, c ? c.psk : undefined])
+        .filter(c => okDays(c[0]) && Number.isFinite(c[2]));
+    const sArr = (Array.isArray(data.secured) ? data.secured : [])
+        .map(c => [days(c && c.maxDays), c ? c.psk : undefined])
+        .filter(c => okDays(c[0]) && Number.isFinite(c[1]));
+    if (!u.length || !sArr.length) return;
+    const prev = MFO_PSK_HISTORY[key] || {};
+    MFO_PSK_HISTORY[key] = {
+        pub: prev.pub || (data.updated ? String(data.updated).split('-').reverse().join('.') : ''),
+        file: prev.file || '',
+        u: u,
+        s: sArr
+    };
+    MFO_PSK_QUARTER = mfoQuarterLabel(mfoPskLatestKey());
+    renderMfoPskRefTable();
+};
+
+function addMfoPaymentRow(date, amount) {
+    const tbody = document.getElementById('mfo-payment-tbody');
+    if (!tbody) return;
+    const row = document.createElement('tr');
+    row.innerHTML =
+        '<td><input type="date" class="mfo-pay-date" value="' + (date || '') + '"></td>' +
+        '<td><input type="number" class="mfo-pay-sum" min="0" step="0.01" value="' + (amount !== undefined ? amount : '') + '" placeholder="0.00"></td>' +
+        '<td><button type="button" class="danger-btn" onclick="removeMfoPaymentRow(this)">✕</button></td>';
+    tbody.appendChild(row);
+}
+
+function removeMfoPaymentRow(btn) {
+    const row = btn.closest('tr');
+    if (row) row.remove();
+}
+
+function clearMfoPayments() {
+    const tbody = document.getElementById('mfo-payment-tbody');
+    if (tbody) tbody.innerHTML = '';
+}
+
+function mfoGetPayments() {
+    const tbody = document.getElementById('mfo-payment-tbody');
+    if (!tbody) return [];
+    const result = [];
+    tbody.querySelectorAll('tr').forEach(row => {
+        const dateInput = row.querySelector('.mfo-pay-date');
+        const sumInput = row.querySelector('.mfo-pay-sum');
+        if (!dateInput || !sumInput) return;
+        const date = mfoParseDate(dateInput.value);
+        const amount = parseFloat(String(sumInput.value).replace(',', '.'));
+        if (date && Number.isFinite(amount) && amount > 0) {
+            result.push({ date, amount: mfoRound(amount) });
+        }
+    });
+    return result;
+}
+
+function mfoUpdateRepaidMode() {
+    const sel = document.getElementById('mfo-repaid');
+    const grp = document.getElementById('mfo-hearing-group');
+    if (grp && sel) grp.style.display = sel.value === 'yes' ? 'none' : '';
+}
+
+function mfoUpdateSpecialMode() {
+    renderMfoPskRefTable();
+    const amount = parseFloat(document.getElementById('mfo-amount')?.value);
+    const term = parseInt(document.getElementById('mfo-term')?.value, 10);
+    const secured = document.getElementById('mfo-secured')?.value === 'secured';
+    const fits = !secured && Number.isFinite(amount) && amount > 0 && amount <= 10000 &&
+        Number.isFinite(term) && term > 0 && term <= 15;
+    const cb = document.getElementById('mfo-special62');
+    if (cb) cb.checked = fits;
+    mfoUpdateSpecialNote();
+}
+
+function mfoUpdateSpecialNote() {
+    const note = document.getElementById('mfo-special-note');
+    const cb = document.getElementById('mfo-special62');
+    if (note && cb) {
+        note.style.color = cb.checked ? '#b71c1c' : '';
+        note.style.fontWeight = cb.checked ? '600' : '';
+    }
+}
+
+// ===== Ядро расчёта =====
+function computeMicroloan(p) {
+    const DAYMS = 86400000;
+    const start = p.contractDate;
+    const termEnd = mfoAddDays(start, p.termDays); // день возврата займа
+    const end = p.calcDate;
+
+    const limits = mfoGetLimits(start);
+    const dailyCap = limits ? limits.dailyCap : null;
+    const ceilingPct = (p.termDays <= 365 && limits) ? limits.ceiling : null;
+    const ceilingAmount = ceilingPct !== null ? mfoRound(p.amount * ceilingPct / 100) : null;
+
+    const contractRate = dailyCap !== null ? Math.min(p.contractRate, dailyCap) : p.contractRate;
+
+    // Особый режим ст. 6.2 (займы «до зарплаты»)
+    const special = p.special62 && !p.secured && p.amount <= 10000 && p.termDays <= 15;
+    const specialCapPct = special ? (start >= new Date(2023, 6, 1) ? 15 : 30) : 0;
+    const specialCap = special ? mfoRound(p.amount * specialCapPct / 100) : 0;
+
+    let principal = p.amount;
+    let unpaidInterest = 0;
+    let unpaidPenalty = 0;
+    let specialAccrued = 0;
+    let specialPaid = 0;
+    let interestTotal = 0, interestPaid = 0;
+    let penaltyTotal = 0, penaltyPaid = 0;
+    let interestInTerm = 0, interestPostTerm = 0;
+    let accruedTotal = 0; // проценты + неустойка (+ фикс. платежи ст. 6.2) — для потолка переплаты
+    let stoppedOn = null;
+    const warnings = [];
+
+    if (p.termDays > 365 && limits) {
+        warnings.push('Срок займа превышает 365 дней — потолок переплаты (ч. 24 ст. 5 ФЗ № 353-ФЗ) не применяется; действует только предельная дневная ставка.');
+    }
+    if (!limits) {
+        warnings.push('Договор заключён до 28.01.2019: ограничения дневной ставки (ч. 23 ст. 5) и потолок переплаты (ч. 24 ст. 5) не применяются (ФЗ № 554-ФЗ обратной силы не имеет).');
+        if (start < new Date(2014, 6, 1) && !p.postTermRate) {
+            warnings.push('Договор заключён до 01.07.2014 — предельные значения ПСК не устанавливались; укажите средневзвешенную ставку Банка России по кредитам физическим лицам в поле «Своя ставка после срока».');
+        }
+    }
+
+    // Таблица предельных значений ПСК — по кварталу заключения договора (ч. 11 ст. 6 ФЗ № 353-ФЗ)
+    const pskTable = mfoPskTableFor(start);
+    if (p.method === 'psk' && !p.postTermRate && !special) {
+        if (!pskTable) {
+            if (start >= new Date(2014, 6, 1)) {
+                warnings.push('Для договоров, заключённых до 01.01.2015, предельные значения ПСК для МФО Банком России не публиковались (первые значения применяются с I квартала 2015 г.) — после истечения срока применена договорная ставка; при необходимости укажите ставку вручную в поле «Своя ставка после срока».');
+            }
+        } else if (!pskTable.exact) {
+            warnings.push('В архиве калькулятора нет предельных значений ПСК для договоров, заключённых ' + mfoQuarterLabelIn(pskTable.requestedKey) + ' — применены значения за ' + mfoQuarterLabel(pskTable.key) + ' г. Проверьте данные на сайте Банка России.');
+        }
+        if (pskTable && pskTable.data.derived) {
+            warnings.push('В файле Банка России за ' + mfoQuarterLabel(pskTable.key) + ' г. приведены только среднерыночные значения ПСК — предельные рассчитаны как среднерыночные, увеличенные на одну треть (ч. 11 ст. 6 ФЗ № 353-ФЗ).');
+        }
+        if (pskTable && pskTable.data.m) {
+            warnings.push('Категории сроков в данных Банка России за ' + mfoQuarterLabel(pskTable.key) + ' г. установлены в месяцах (до 1 месяца, от 1 до 2, от 2 до 6 месяцев, от 6 месяцев до 1 года, свыше 1 года) — фактический срок пользования сопоставлен с ними по календарным месяцам.');
+        }
+    }
+
+    // Задолженность не погашена на момент рассмотрения дела: категория ПСК определяется один раз —
+    // по количеству дней до даты рассмотрения — и применяется ко всему периоду после даты возврата.
+    let fixedPsk = null, pskPeriod = null;
+    if (p.method === 'psk' && !p.postTermRate && !special && pskTable && p.repaid === 'no' && end > termEnd) {
+        const hearing = p.hearingDate || end;
+        const from = p.pskPeriod === 'full' ? start : termEnd;
+        const days = Math.max(0, Math.round((hearing - from) / DAYMS));
+        fixedPsk = mfoGetPsk(days, p.amount, p.secured, start, hearing, from);
+        pskPeriod = { from, to: hearing, days, mode: p.pskPeriod === 'full' ? 'full' : 'overdue' };
+        if (p.hearingDate && p.hearingDate < end) {
+            warnings.push('Дата рассмотрения дела (' + mfoFormatDate(p.hearingDate) + ') раньше даты расчёта (' + mfoFormatDate(end) + ') — проверьте даты.');
+        }
+    }
+
+    const payments = p.payments.slice().sort((a, b) => a.date - b.date);
+    const paysByDay = new Map();
+    payments.forEach(x => {
+        if (x.date < start || x.date > end) {
+            warnings.push('Платёж от ' + mfoFormatDate(x.date) + ' вне периода расчёта — не учтён.');
+            return;
+        }
+        const k = mfoIsoKey(x.date);
+        if (!paysByDay.has(k)) paysByDay.set(k, []);
+        paysByDay.get(k).push(x);
+    });
+
+    const rows = [];
+    let cur = null;
+    const openRow = (from, rate, basis) => {
+        cur = { type: 'seg', from, to: from, days: 0, rate, basis, interest: 0, penalty: 0, special: 0, principalStart: principal, principalEnd: principal };
+        rows.push(cur);
+    };
+
+    for (let d = new Date(start); d <= end; d = mfoAddDays(d, 1)) {
+        const dayStart = new Date(d);
+
+        // 1) Платежи этого дня (засчитываются до начислений за день)
+        const paysToday = paysByDay.get(mfoIsoKey(dayStart)) || [];
+        if (paysToday.length) {
+            for (const pay of paysToday) {
+                let rest = pay.amount;
+                const alloc = { toInterest: 0, toSpecial: 0, toPrincipal: 0, toPenalty: 0 };
+                if (special) {
+                    const specialDebt = mfoRound(specialAccrued - specialPaid);
+                    alloc.toSpecial = Math.min(rest, specialDebt); rest -= alloc.toSpecial; specialPaid = mfoRound(specialPaid + alloc.toSpecial);
+                } else {
+                    alloc.toInterest = Math.min(rest, unpaidInterest); rest -= alloc.toInterest;
+                    unpaidInterest = mfoRound(unpaidInterest - alloc.toInterest);
+                    interestPaid = mfoRound(interestPaid + alloc.toInterest);
+                }
+                alloc.toPrincipal = Math.min(rest, principal); rest -= alloc.toPrincipal;
+                principal = mfoRound(principal - alloc.toPrincipal);
+                alloc.toPenalty = Math.min(rest, unpaidPenalty); rest -= alloc.toPenalty;
+                unpaidPenalty = mfoRound(unpaidPenalty - alloc.toPenalty);
+                penaltyPaid = mfoRound(penaltyPaid + alloc.toPenalty);
+                rows.push({
+                    type: 'pay', from: dayStart, to: dayStart, days: 0,
+                    rate: null, basis: 'платёж',
+                    pay: mfoFmt(pay.amount), alloc, principalEnd: principal, over: mfoRound(rest)
+                });
+                cur = null;
+            }
+        }
+
+        // 2) Начисления за день (день выдачи не учитывается)
+        if (mfoIsoKey(dayStart) === mfoIsoKey(start) || stoppedOn) continue;
+
+        const elapsed = Math.round((dayStart - start) / DAYMS);
+        const inTerm = dayStart <= termEnd;
+
+        if (special) {
+            // ст. 6.2: фиксируемая сумма платежей, проценты не начисляются
+            if (elapsed <= 15 && specialAccrued < specialCap) {
+                const add = Math.min(mfoRound(p.amount * specialCapPct / 100 / 15), mfoRound(specialCap - specialAccrued));
+                if (add > 0) {
+                    specialAccrued = mfoRound(specialAccrued + add);
+                    accruedTotal = mfoRound(accruedTotal + add);
+                    if (!cur) openRow(dayStart, null, 'фикс. платёж ст. 6.2 (' + specialCapPct + '% / 15 дн.)');
+                    cur.special = mfoRound(cur.special + add);
+                    cur.to = dayStart; cur.days += 1; cur.principalEnd = principal;
+                }
+            }
+            // неустойка 0,1% в день после достижения максимума фиксируемых платежей и просрочки
+            if (dayStart > termEnd && specialAccrued >= specialCap && principal > 0) {
+                const pen = mfoRound(principal * 0.001);
+                if (!cur || cur.basis.indexOf('неустойка 0,1%') === -1) openRow(dayStart, 0.1, 'неустойка 0,1% в день (ст. 6.2)');
+                cur.penalty = mfoRound(cur.penalty + pen);
+                cur.to = dayStart; cur.days += 1; cur.principalEnd = principal;
+                penaltyTotal = mfoRound(penaltyTotal + pen);
+                unpaidPenalty = mfoRound(unpaidPenalty + pen);
+            }
+            continue;
+        }
+
+        // обычный режим
+        let rate = contractRate;
+        let basis = 'по договору';
+        if (inTerm) {
+            if (dailyCap !== null && p.contractRate > dailyCap) {
+                basis = 'договор, огранич. ч. 23 ст. 5';
+            }
+        } else {
+            if (p.postTermRate && p.postTermRate > 0) {
+                rate = p.postTermRate / 365;
+                basis = 'указано вручную: ' + mfoPct(p.postTermRate) + '% год.';
+            } else if (p.method === 'psk' && pskTable) {
+                const info = fixedPsk || mfoGetPsk(elapsed, p.amount, p.secured, start, dayStart);
+                const qShort = MFO_ROMAN[Number(info.key.split('-')[1])] + ' кв. ' + info.key.split('-')[0] +
+                    (fixedPsk ? ', срок ' + pskPeriod.days + ' дн. до рассмотрения' : ', по факт. сроку');
+                if (info.psk === null) {
+                    // Банк России не установил предельное значение для категории — действует только ч. 23 ст. 5
+                    rate = dailyCap !== null ? Math.min(p.contractRate, dailyCap) : p.contractRate;
+                    basis = 'ПСК не установлена ЦБ (' + qShort + '), огранич. ч. 23 ст. 5';
+                } else {
+                    rate = info.psk / 365;
+                    if (dailyCap !== null) rate = Math.min(rate, dailyCap);
+                    basis = 'ПСК ' + mfoPct(info.psk) + '% год. (' + qShort + ')';
+                    // ставка после срока не может быть выше договорной
+                    if (contractRate < rate) {
+                        rate = contractRate;
+                        basis = 'по договору (ниже ПСК ' + mfoPct(info.psk) + '% год., ' + qShort + ')';
+                    }
+                }
+            } else {
+                basis = 'договор (после срока)';
+            }
+        }
+
+        let dayInterest = principal > 0 ? mfoRound(principal * rate / 100) : 0;
+        let dayPenalty = 0;
+        if (!inTerm && p.penaltyEnabled && p.penaltyRate > 0 && principal > 0) {
+            dayPenalty = mfoRound(principal * p.penaltyRate / 100);
+        }
+
+        // потолок переплаты (ч. 24 ст. 5)
+        if (ceilingAmount !== null && accruedTotal + dayInterest + dayPenalty > ceilingAmount) {
+            const rest = mfoRound(ceilingAmount - accruedTotal);
+            dayInterest = Math.min(dayInterest, rest);
+            dayPenalty = Math.min(dayPenalty, mfoRound(rest - dayInterest));
+            stoppedOn = new Date(dayStart);
+        }
+
+        if (dayInterest > 0 || dayPenalty > 0) {
+            const basisKey = basis + '|' + rate;
+            if (!cur || (cur.basis + '|' + cur.rate) !== basisKey) {
+                openRow(dayStart, rate, basis);
+            }
+            cur.interest = mfoRound(cur.interest + dayInterest);
+            cur.penalty = mfoRound(cur.penalty + dayPenalty);
+            cur.to = dayStart; cur.days += 1; cur.principalEnd = principal;
+        }
+
+        accruedTotal = mfoRound(accruedTotal + dayInterest + dayPenalty);
+        unpaidInterest = mfoRound(unpaidInterest + dayInterest);
+        interestTotal = mfoRound(interestTotal + dayInterest);
+        if (inTerm) interestInTerm = mfoRound(interestInTerm + dayInterest);
+        else interestPostTerm = mfoRound(interestPostTerm + dayInterest);
+        penaltyTotal = mfoRound(penaltyTotal + dayPenalty);
+        unpaidPenalty = mfoRound(unpaidPenalty + dayPenalty);
+    }
+
+    if (p.repaid === 'no' && principal <= 0 && unpaidInterest <= 0) {
+        warnings.push('Указано, что задолженность не погашена, но по введённым платежам она погашена полностью — проверьте ответ на вопрос «Погашена ли задолженность на момент рассмотрения дела?».');
+    }
+
+    const specialUnpaid = mfoRound(specialAccrued - specialPaid);
+    const totalDue = mfoRound(principal + unpaidInterest + unpaidPenalty + specialUnpaid);
+
+    return {
+        limits, dailyCap, ceilingPct, ceilingAmount, contractRate,
+        special, specialCapPct, specialCap, specialAccrued, specialUnpaid,
+        principal, unpaidInterest, unpaidPenalty,
+        interestTotal, interestInTerm, interestPostTerm, interestPaid,
+        penaltyTotal, penaltyPaid,
+        termEnd, stoppedOn, rows, warnings,
+        paymentsCount: payments.length,
+        pskTable, fixedPsk, pskPeriod,
+        totalDue
+    };
+}
+
+function calcMicroloan() {
+    const resultDiv = document.getElementById('mfo-result');
+    const resultBody = document.getElementById('mfo-result-tbody');
+    if (!resultDiv || !resultBody) return;
+
+    resultDiv.className = 'result-box';
+    resultDiv.innerHTML = 'Расчёт...';
+    resultBody.innerHTML = '';
+
+    const amount = parseFloat(String((document.getElementById('mfo-amount') || {}).value || '').replace(',', '.'));
+    const contractDate = mfoParseDate((document.getElementById('mfo-date') || {}).value);
+    const termDays = parseInt((document.getElementById('mfo-term') || {}).value, 10);
+    const contractRate = parseFloat(String((document.getElementById('mfo-rate') || {}).value || '').replace(',', '.'));
+    const calcDate = mfoParseDate((document.getElementById('mfo-calc-date') || {}).value);
+    const secured = (document.getElementById('mfo-secured') || {}).value === 'secured';
+    const penaltyEnabled = (document.getElementById('mfo-penalty-enabled') || {}).checked;
+    const penaltyRate = parseFloat(String((document.getElementById('mfo-penalty-rate') || {}).value || '0').replace(',', '.'));
+    const method = (document.getElementById('mfo-postterm-method') || {}).value;
+    const postTermRate = parseFloat(String((document.getElementById('mfo-postterm-rate') || {}).value || '0').replace(',', '.'));
+    const special62 = (document.getElementById('mfo-special62') || {}).checked;
+    const repaid = (document.getElementById('mfo-repaid') || {}).value === 'yes' ? 'yes' : 'no';
+    const hearingDate = mfoParseDate((document.getElementById('mfo-hearing-date') || {}).value);
+    const pskPeriodMode = (document.getElementById('mfo-psk-period') || {}).value === 'full' ? 'full' : 'overdue';
+    const payments = mfoGetPayments();
+
+    if (!Number.isFinite(amount) || amount <= 0) {
+        resultDiv.className = 'result-box error';
+        resultDiv.innerHTML = 'Укажите корректную сумму займа.';
+        return;
+    }
+    if (!contractDate || !calcDate) {
+        resultDiv.className = 'result-box error';
+        resultDiv.innerHTML = 'Укажите дату заключения договора и дату расчёта.';
+        return;
+    }
+    if (!Number.isFinite(termDays) || termDays < 1) {
+        resultDiv.className = 'result-box error';
+        resultDiv.innerHTML = 'Укажите срок займа (в днях).';
+        return;
+    }
+    if (!Number.isFinite(contractRate) || contractRate < 0) {
+        resultDiv.className = 'result-box error';
+        resultDiv.innerHTML = 'Укажите корректную ставку по договору.';
+        return;
+    }
+    if (calcDate < contractDate) {
+        resultDiv.className = 'result-box error';
+        resultDiv.innerHTML = 'Дата расчёта не может быть раньше даты заключения договора.';
+        return;
+    }
+
+    const p = {
+        amount: mfoRound(amount),
+        contractDate, termDays, contractRate, calcDate, secured,
+        penaltyEnabled, penaltyRate: Number.isFinite(penaltyRate) ? penaltyRate : 0,
+        method, postTermRate: Number.isFinite(postTermRate) && postTermRate > 0 ? postTermRate : null,
+        special62, payments,
+        repaid, hearingDate, pskPeriod: pskPeriodMode
+    };
+
+    const r = computeMicroloan(p);
+    const lines = [];
+
+    lines.push('<b>ИСХОДНЫЕ ДАННЫЕ</b>');
+    lines.push('Сумма займа: ' + mfoFmt(p.amount) + ' руб.');
+    lines.push('Дата заключения договора: ' + mfoFormatDate(p.contractDate));
+    lines.push('Срок займа: ' + p.termDays + ' дн. (до ' + mfoFormatDate(r.termEnd) + ')');
+    lines.push('Ставка по договору: ' + mfoPct(p.contractRate) + '% в день' +
+        (r.dailyCap !== null && p.contractRate > r.dailyCap ? ' (превышает предельную — к расчёту принята ' + mfoPct(r.contractRate) + '%)' : ''));
+    lines.push('Дата расчёта: ' + mfoFormatDate(p.calcDate));
+    lines.push('Платежи заёмщика: ' + (r.paymentsCount ? r.paymentsCount + ' шт. на сумму ' + mfoFmt(payments.reduce((s, x) => s + x.amount, 0)) + ' руб.' : 'не указаны'));
+
+    lines.push('');
+    lines.push('<b>ПРИМЕНЁННЫЕ ОГРАНИЧЕНИЯ</b>');
+    if (r.dailyCap !== null) {
+        lines.push('Предельная дневная ставка: ' + mfoPct(r.dailyCap) + '% в день (ч. 23 ст. 5 ФЗ № 353-ФЗ, на дату заключения договора)');
+    } else {
+        lines.push('Предельная дневная ставка: не применялась (договор до 28.01.2019)');
+    }
+    if (r.ceilingPct !== null) {
+        lines.push('Потолок переплаты: ' + mfoPct(r.ceilingPct) + '% от суммы займа = ' + mfoFmt(r.ceilingAmount) + ' руб. (ч. 24 ст. 5 ФЗ № 353-ФЗ)');
+    } else {
+        lines.push('Потолок переплаты: не применялся' + (p.termDays > 365 ? ' (срок займа свыше года)' : ''));
+    }
+    if (p.postTermRate) {
+        lines.push('Ставка после истечения срока: ' + mfoPct(p.postTermRate) + '% годовых (указано вручную)');
+    } else if (r.special) {
+        lines.push('Особый режим ст. 6.2 ФЗ № 353-ФЗ: проценты не начисляются, фиксируемая сумма платежей ограничена ' + r.specialCapPct + '% от суммы займа (' + mfoFmt(r.specialCap) + ' руб.), неустойка — 0,1% в день');
+    } else if (p.method === 'psk' && r.pskTable) {
+        lines.push('Ставка после истечения срока: предельное значение ПСК по категории займа (фактический срок пользования и сумма займа) — позиция ВС РФ (определение № 18-КГ18-181)');
+        lines.push('Предельные значения ПСК: для договоров, заключённых ' + mfoQuarterLabelIn(r.pskTable.key) +
+            ' (опубликованы Банком России ' + r.pskTable.data.pub + ')' +
+            (r.pskTable.exact ? '' : ' — данных за ' + mfoQuarterLabel(r.pskTable.requestedKey) + ' в архиве нет'));
+        if (r.fixedPsk) {
+            lines.push('Задолженность на момент рассмотрения дела не погашена: срок для определения категории — ' +
+                (r.pskPeriod.mode === 'full' ? 'с даты выдачи займа ' : 'с даты возврата займа ') + mfoFormatDate(r.pskPeriod.from) +
+                ' до даты рассмотрения дела ' + mfoFormatDate(r.pskPeriod.to) + ' = ' + r.pskPeriod.days + ' дн.');
+            lines.push('Категория займа: ' + r.fixedPsk.label + ' → предельное значение ПСК ' +
+                (r.fixedPsk.psk === null ? 'не установлено' : mfoPct(r.fixedPsk.psk) + '% годовых (' + (r.fixedPsk.psk / 365).toFixed(4).replace('.', ',') + '% в день)') +
+                ' — применено ко всему периоду после ' + mfoFormatDate(r.termEnd));
+        } else if (p.repaid === 'yes') {
+            lines.push('Задолженность погашена: категория ПСК определена по фактическому сроку пользования займом на каждый день расчёта');
+        }
+    } else if (p.method === 'psk') {
+        lines.push('Ставка после истечения срока: договорная — предельные значения ПСК на дату заключения договора не устанавливались');
+    } else {
+        lines.push('Ставка после истечения срока: договорная, в пределах ч. 23 ст. 5 и потолка переплаты');
+    }
+
+    lines.push('');
+    lines.push('<b>РАСЧЁТ</b>');
+    if (r.special) {
+        lines.push('Фиксируемая сумма платежей (ст. 6.2): начислено ' + mfoFmt(r.specialAccrued) + ' руб., погашено ' + mfoFmt(mfoRound(r.specialAccrued - r.specialUnpaid)) + ' руб.');
+        lines.push('Неустойка (0,1% в день): начислено ' + mfoFmt(r.penaltyTotal) + ' руб., погашено ' + mfoFmt(r.penaltyPaid) + ' руб.');
+    } else {
+        lines.push('Проценты за срок договора (' + p.termDays + ' дн.): ' + mfoFmt(r.interestInTerm) + ' руб.');
+        const postDays = Math.max(0, Math.round((p.calcDate - r.termEnd) / 86400000));
+        lines.push('Проценты после истечения срока (' + postDays + ' дн.): ' + mfoFmt(r.interestPostTerm) + ' руб.');
+        if (p.penaltyEnabled) {
+            lines.push('Неустойка за просрочку (' + mfoPct(p.penaltyRate) + '% в день): начислено ' + mfoFmt(r.penaltyTotal) + ' руб., погашено ' + mfoFmt(r.penaltyPaid) + ' руб.');
+        }
+        lines.push('Проценты, погашенные платежами: ' + mfoFmt(r.interestPaid) + ' руб.');
+    }
+    lines.push('Основной долг, погашенный платежами: ' + mfoFmt(mfoRound(p.amount - r.principal)) + ' руб.');
+
+    if (r.stoppedOn) {
+        lines.push('');
+        lines.push('⚠ Начисление процентов и неустойки прекращено ' + mfoFormatDate(r.stoppedOn) + ' — достигнут потолок переплаты (' + mfoPct(r.ceilingPct) + '% от суммы займа, ч. 24 ст. 5 ФЗ № 353-ФЗ).');
+    }
+
+    lines.push('');
+    lines.push('<b>ИТОГО К ВЗЫСКАНИЮ на ' + mfoFormatDate(p.calcDate) + '</b>');
+    lines.push('— остаток основного долга: ' + mfoFmt(r.principal) + ' руб.');
+    if (r.special) {
+        lines.push('— фиксируемая сумма платежей (ст. 6.2): ' + mfoFmt(r.specialUnpaid) + ' руб.');
+    } else {
+        lines.push('— проценты: ' + mfoFmt(r.unpaidInterest) + ' руб.');
+        if (p.penaltyEnabled || r.penaltyTotal > 0) {
+            lines.push('— неустойка: ' + mfoFmt(r.unpaidPenalty) + ' руб.');
+        }
+    }
+    lines.push('<b>ВСЕГО: ' + mfoFmt(r.totalDue) + ' руб.</b>');
+
+    if (r.warnings.length) {
+        lines.push('');
+        lines.push('<b>ОГОВОРКИ</b>');
+        r.warnings.forEach(w => lines.push('• ' + w));
+    }
+
+    lines.push('');
+    lines.push('<b>ПРАВОВОЕ ОБОСНОВАНИЕ</b>');
+    if (r.special) {
+        lines.push('Ст. 6.2 ФЗ № 353-ФЗ (особый режим для займов без обеспечения до 10 000 ₽ на срок до 15 дней): предельная дневная ставка (ч. 23 ст. 5) и ПСК (ч. 11 ст. 6) не применяются; ежедневная фиксируемая сумма платежей не превышает 1/15 от 15% (30% для договоров до 01.07.2023) суммы займа; после достижения максимума — неустойка 0,1% в день от просроченной задолженности.');
+    } else {
+        if (r.dailyCap !== null) lines.push('Ч. 23 ст. 5 ФЗ № 353-ФЗ: ставка по договору ограничена ' + mfoPct(r.dailyCap) + '% в день (для договоров от 01.07.2023 — ФЗ № 613-ФЗ; ранее — ФЗ № 554-ФЗ).');
+        if (r.ceilingPct !== null) lines.push('Ч. 24 ст. 5 ФЗ № 353-ФЗ: проценты, неустойки и иные платежи не могут превышать ' + mfoPct(r.ceilingPct) + '% от суммы займа (с 01.04.2026 — ФЗ № 545-ФЗ; ранее 130%, 1,5-кратный, двукратный и 2,5-кратный размеры).');
+        if (!p.postTermRate && p.method === 'psk' && r.pskTable) {
+            lines.push('После истечения срока займа проценты исчислены в пределах предельного значения ПСК по категории, соответствующей фактическому сроку пользования и сумме займа (правовая позиция ВС РФ: определение от 02.10.2018 № 18-КГ18-181; п. 10 Обзора судебной практики по делам о защите прав потребителей финансовых услуг, утв. Президиумом ВС РФ 24.04.2019). Применены значения, установленные Банком России для договоров, заключённых ' + mfoQuarterLabelIn(r.pskTable.key) + ', т. е. в квартале заключения договора (ч. 11 ст. 6 ФЗ № 353-ФЗ), — опубликованы ' + r.pskTable.data.pub + ': https://www.cbr.ru/Collection/Collection/File/' + r.pskTable.data.file +
+                (r.fixedPsk ? '. Поскольку обязательство на дату рассмотрения дела не исполнено, срок ' + (r.pskPeriod.mode === 'full' ? 'с даты выдачи займа' : 'с даты возврата займа по договору') + ' до даты рассмотрения дела (' + mfoFormatDate(r.pskPeriod.to) + ') составляет ' + r.pskPeriod.days + ' дн., в связи с чем применено предельное значение ПСК для категории «' + r.fixedPsk.label + '».' : ''));
+        } else {
+            lines.push('П. 9 Обзора судебной практики, утв. Президиумом ВС РФ 27.09.2017: повышенные договорные проценты начисляются только на срок действия договора микрозайма.');
+        }
+        lines.push('Платежи заёмщика засчитаны в порядке ч. 20 ст. 5 ФЗ № 353-ФЗ, ст. 319 ГК РФ (сначала проценты, затем основной долг, затем неустойка).');
+    }
+    lines.push('Расчёт справочный. Сверяйте результат с условиями договора, платёжными документами и актуальными решениями Банка России о предельных значениях ПСК.');
+
+    resultDiv.innerHTML = lines.join('<br>');
+
+    // Таблица расчёта
+    const bodyRows = [];
+    r.rows.forEach(row => {
+        if (row.type === 'pay') {
+            const a = row.alloc;
+            bodyRows.push('<tr>' +
+                '<td style="padding:6px;border-bottom:1px solid #eceff1;">Платёж ' + mfoFormatDate(row.from) + '</td>' +
+                '<td style="padding:6px;border-bottom:1px solid #eceff1;">—</td>' +
+                '<td style="padding:6px;border-bottom:1px solid #eceff1;">' + mfoFmt(a.toInterest + a.toSpecial) + ' руб. в счёт процентов</td>' +
+                '<td style="padding:6px;border-bottom:1px solid #eceff1;">—</td>' +
+                '<td style="padding:6px;border-bottom:1px solid #eceff1;">' + (a.toPenalty > 0 ? mfoFmt(a.toPenalty) + ' руб. пени' : '—') + '</td>' +
+                '<td style="padding:6px;border-bottom:1px solid #eceff1;">' + mfoFmt(row.principalEnd) + '</td>' +
+                '</tr>');
+        } else {
+            const rateTxt = row.special > 0
+                ? '—'
+                : (mfoPct(row.rate) + '% в день<br><span style="color:#78909c;font-size:12px;">' + row.basis + '</span>');
+            const periodDays = Math.round((row.to - row.from) / 86400000) + 1;
+            bodyRows.push('<tr>' +
+                '<td style="padding:6px;border-bottom:1px solid #eceff1;">' + mfoFormatDate(row.from) + ' — ' + mfoFormatDate(row.to) + '</td>' +
+                '<td style="padding:6px;border-bottom:1px solid #eceff1;">' + periodDays + '</td>' +
+                '<td style="padding:6px;border-bottom:1px solid #eceff1;">' + rateTxt + '</td>' +
+                '<td style="padding:6px;border-bottom:1px solid #eceff1;">' + (row.interest > 0 ? mfoFmt(row.interest) : '—') + '</td>' +
+                '<td style="padding:6px;border-bottom:1px solid #eceff1;">' + (row.penalty > 0 ? mfoFmt(row.penalty) : '—') + '</td>' +
+                '<td style="padding:6px;border-bottom:1px solid #eceff1;">' + mfoFmt(row.principalEnd) + '</td>' +
+                '</tr>');
+        }
+    });
+    if (!r.rows.length) {
+        bodyRows.push('<tr><td colspan="6" style="padding:10px;color:#78909c;">Нет периодов начисления.</td></tr>');
+    }
+    resultBody.innerHTML = bodyRows.join('');
+}
+
+// ===== Отображение таблицы ключевой ставки (вкладка «Ст. 395 ГК РФ») =====
+function renderGk395RateTable() {
+    const tbody = document.getElementById('gk395-ratetable-tbody');
+    const info = document.getElementById('gk395-ratetable-info');
+    if (!tbody || typeof GK395KEYRATES === 'undefined' || !GK395KEYRATES.length) return;
+
+    const sorted = GK395KEYRATES.slice().sort((a, b) => String(a.from).localeCompare(String(b.from)));
+    const last = sorted[sorted.length - 1];
+    const today = mfoIsoKey(new Date());
+    const show = sorted.slice(-14).reverse();
+
+    tbody.innerHTML = show.map(item => {
+        const active = String(item.from) <= today;
+        return '<tr' + (active ? ' style="background:#e8f5e9;"' : '') + '>' +
+            '<td style="padding:6px;border-bottom:1px solid #eceff1;">' + String(item.from).split('-').reverse().join('.') + '</td>' +
+            '<td style="padding:6px;border-bottom:1px solid #eceff1;font-weight:' + (active ? '700' : '400') + ';">' + String(item.rate.toFixed(2)).replace('.', ',') + '%</td>' +
+            '<td style="padding:6px;border-bottom:1px solid #eceff1;">' + (active ? 'действует' : 'истекла') + '</td>' +
+            '</tr>';
+    }).join('');
+
+    if (info) {
+        const source = (typeof liveKeyRatesLoaded !== 'undefined' && liveKeyRatesLoaded)
+            ? 'источник: онлайн, сайт ЦБ РФ'
+            : 'источник: встроенная таблица';
+        info.textContent = 'Актуально на: ' + String(last.from).split('-').reverse().join('.') +
+            ' — ставка ' + String(last.rate.toFixed(2)).replace('.', ',') + '% годовых · ' + source +
+            ' · всего записей: ' + sorted.length;
+    }
+}
+
+document.addEventListener('DOMContentLoaded', function () {
+    if (!document.querySelector('#mfo-payment-tbody tr')) {
+        addMfoPaymentRow();
+    }
+    const hearingEl = document.getElementById('mfo-hearing-date');
+    if (hearingEl && !hearingEl.value) hearingEl.value = mfoIsoKey(new Date());
+    mfoUpdateRepaidMode();
+    mfoUpdateSpecialMode();
+    renderGk395RateTable();
+    renderMfoPskRefTable();
+
+    // Индикаторы и кнопки горизонтальной прокрутки панели вкладок
+    var tabsBar = document.getElementById('tabs');
+    var tabsFade = document.getElementById('tabs-fade');
+    var tabsLeft = document.getElementById('tabs-scroll-left');
+    var tabsRight = document.getElementById('tabs-scroll-right');
+    if (tabsBar && tabsFade) {
+        var updateFade = function () {
+            var atStart = tabsBar.scrollLeft <= 4;
+            var atEnd = tabsBar.scrollLeft + tabsBar.clientWidth >= tabsBar.scrollWidth - 4;
+            tabsFade.classList.toggle('hidden', atEnd);
+            if (tabsLeft) tabsLeft.classList.toggle('hidden', atStart);
+            if (tabsRight) tabsRight.classList.toggle('hidden', atEnd);
+        };
+        tabsBar.addEventListener('scroll', function () {
+            window.requestAnimationFrame(updateFade);
+        });
+        window.addEventListener('resize', updateFade);
+        if (tabsRight) tabsRight.addEventListener('click', function () {
+            tabsBar.scrollBy({ left: tabsBar.clientWidth * 0.8, behavior: 'smooth' });
+        });
+        if (tabsLeft) tabsLeft.addEventListener('click', function () {
+            tabsBar.scrollBy({ left: -tabsBar.clientWidth * 0.8, behavior: 'smooth' });
+        });
+        updateFade();
+    }
+});
+
+</script>
 
 <script>
 /* ===== Раздел: расчёт площади застройки земельного участка (с пятном застройки и процентом) ===== */
@@ -9252,6 +11187,7 @@ function calculateAlimony() {
                 }
                 if (typeof window.fetchLiveKeyRates === 'function' && source === 'key-rate') window.fetchLiveKeyRates();
                 if (typeof window.fetchLiveCpi === 'function' && source === 'cpi') window.fetchLiveCpi();
+                if (typeof window.fetchLivePsk === 'function' && source === 'psk') window.fetchLivePsk();
             };
         }
     };
@@ -9260,6 +11196,7 @@ function calculateAlimony() {
     // как весь документ (включая правку выше) полностью выполнен.
     if (typeof window.fetchLiveKeyRates === 'function') window.fetchLiveKeyRates();
     if (typeof window.fetchLiveCpi === 'function') window.fetchLiveCpi();
+    if (typeof window.fetchLivePsk === 'function') window.fetchLivePsk();
 })();
 </script>
 </body>
