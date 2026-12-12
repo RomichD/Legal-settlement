@@ -1,11 +1,16 @@
 name: Обновление таблицы ПСК МФО
 
 # Банк России публикует предельные значения ПСК ежеквартально
-# (середина февраля / мая / августа / ноября). Проверяем раз в неделю,
-# чтобы не пропустить публикацию, и по кнопке вручную.
+# (середина февраля / мая / августа / ноября). Проверяем один раз в месяц —
+# в третью пятницу (она всегда приходится на 15–21 число), и по кнопке вручную.
+#
+# Cron в GitHub Actions не умеет задавать «третью пятницу» напрямую
+# (при указании и числа, и дня недели условия объединяются через «ИЛИ»),
+# поэтому расписание запускается по пятницам, а лёгкая проверка даты
+# пропускает все пятницы, кроме третьей.
 on:
   schedule:
-    - cron: '0 6 * * 1'  # каждый понедельник в 09:00 МСК
+    - cron: '0 6 * * 5'  # пятница, 09:00 МСК (выполняется только в третью пятницу)
   workflow_dispatch:
 
 permissions:
@@ -16,21 +21,38 @@ jobs:
     runs-on: ubuntu-latest
 
     steps:
+      - name: Проверка даты (третья пятница месяца)
+        id: when
+        run: |
+          day=$(TZ=Europe/Moscow date +%-d)
+          if [ "${{ github.event_name }}" != "schedule" ] || { [ "$day" -ge 15 ] && [ "$day" -le 21 ]; }; then
+            echo "run=true" >> "$GITHUB_OUTPUT"
+            echo "Запуск проверки ПСК ($day число)"
+          else
+            echo "run=false" >> "$GITHUB_OUTPUT"
+            echo "Сегодня $day число — не третья пятница месяца, проверка пропущена"
+          fi
+
       - name: Загрузка репозитория
+        if: steps.when.outputs.run == 'true'
         uses: actions/checkout@v4
 
       - name: Настройка Python
+        if: steps.when.outputs.run == 'true'
         uses: actions/setup-python@v5
         with:
           python-version: '3.12'
 
       - name: Установка зависимостей
+        if: steps.when.outputs.run == 'true'
         run: pip install requests openpyxl
 
       - name: Обновление значений ПСК из данных ЦБ РФ
+        if: steps.when.outputs.run == 'true'
         run: python3 .github/scripts/update_psk.py index.html
 
       - name: Коммит изменений (если есть)
+        if: steps.when.outputs.run == 'true'
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
