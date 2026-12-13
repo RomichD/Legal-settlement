@@ -95,5 +95,6 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          gh workflow run "${{ matrix.workflow }}" --repo "${{ github.repository }}" --ref "${{ matrix.branch }}"
+          # файлы сборки (артефакт) сохраняются только при ручном запуске
+          gh workflow run "${{ matrix.workflow }}" --repo "${{ github.repository }}" --ref "${{ matrix.branch }}" -f upload=${{ github.event_name == 'workflow_dispatch' }}
           echo "Сборка ${{ matrix.workflow }} запущена в ветке ${{ matrix.branch }}"
