@@ -5242,7 +5242,8 @@ function limitationGenerateSchedulePayments() {
             status: 'unpaid',
             sumProvided: hasSum
         });
-        cursor = limitationClampAddMonths(cursor, 1);
+        /* от исходной даты, чтобы 31-е число не «сползало» к 28-му после февраля */
+        cursor = limitationClampAddMonths(firstDate, payments.length);
         guard += 1;
     }
     if (guard >= 1200) {
@@ -5589,7 +5590,34 @@ function limitationGetDeadline(dueDate, acknowledgmentDate, suspensionPeriods) {
     }
     const suspensionResult = limitationApplySuspension(startDate, endDateBeforeSuspension, applicablePeriods);
     let finalEndDate = suspensionResult.finalEnd;
-    const objectiveLimit = limitationAddYears(dueDate, 10);
+    /*
+       Десятилетний срок (п. 2 ст. 196 ГК РФ) не прерывается, не
+       приостанавливается и не восстанавливается. Однако истцу не может быть
+       отказано в защите права, если до истечения десятилетнего срока имело
+       место обращение в суд в установленном порядке (п. 8 постановления
+       Пленума ВС РФ от 29.09.2015 № 43). Обращение за выдачей судебного
+       приказа — такой порядок, поэтому период судебной защиты по приказу
+       (по платежам, вошедшим в приказ) в десятилетний срок не засчитывается.
+       Претензионный порядок обращением в суд не является и не учитывается.
+    */
+    const objectiveLimitBase = limitationAddYears(dueDate, 10);
+    let objectiveLimit = new Date(objectiveLimitBase);
+    const objectiveProtection = [];
+    [...applicablePeriods]
+        .filter(period => period.type === 'Судебный приказ')
+        .sort((a, b) => a.start - b.start)
+        .forEach(period => {
+            if (period.start > objectiveLimit) return; // обращение после истечения 10 лет
+            const from = period.start < originalStartDate ? originalStartDate : period.start;
+            if (period.end < from) return;
+            const days = Math.floor((period.end - from) / 86400000) + 1;
+            const before = new Date(objectiveLimit);
+            objectiveLimit = limitationAddDays(objectiveLimit, days);
+            objectiveProtection.push({
+                start: from, end: new Date(period.end), days,
+                limitBefore: before, limitAfter: new Date(objectiveLimit)
+            });
+        });
     const objectiveCapApplied = finalEndDate > objectiveLimit;
     if (objectiveCapApplied) finalEndDate = objectiveLimit;
 
@@ -5600,6 +5628,8 @@ function limitationGetDeadline(dueDate, acknowledgmentDate, suspensionPeriods) {
         endDate: finalEndDate,
         endDateBeforeSuspension,
         objectiveLimit,
+        objectiveLimitBase,
+        objectiveProtection,
         objectiveCapApplied,
         interruptedByAcknowledgment,
         appliedPeriods: suspensionResult.appliedPeriods
@@ -5626,6 +5656,11 @@ function limitationBuildReasoning(row, claimDate) {
         });
     } else {
         text += ` Обстоятельства, приостанавливающие течение срока исковой давности, по данному платежу не применялись.`;
+    }
+    if (d.objectiveProtection && d.objectiveProtection.length) {
+        text += ` Десятилетний срок исковой давности со дня нарушения права по данному платежу (пункт 2 статьи 196 ГК РФ) истекал ${limitationDateText(d.objectiveLimitBase)}. Поскольку до его истечения имело место обращение в суд в установленном порядке — с заявлением о выдаче судебного приказа, — в защите права не может быть отказано по мотиву пропуска десятилетнего срока (пункт 8 постановления Пленума Верховного Суда РФ от 29.09.2015 № 43): на период осуществления судебной защиты`;
+        text += d.objectiveProtection.map(p => ` с ${limitationDateText(p.start)} по ${limitationDateText(p.end)} (${p.days} ${limitationPlural(p.days, 'день', 'дня', 'дней')})`).join(',');
+        text += ` десятилетний срок не тёк и с учётом этого истекает ${limitationDateText(d.objectiveLimit)}.`;
     }
     if (d.objectiveCapApplied) text += ` При этом применён предельный десятилетний срок исковой давности, истекающий ${limitationDateText(d.objectiveLimit)} (пункт 2 статьи 196 ГК РФ).`;
     text += ` Итоговый срок исковой давности истекал ${limitationDateText(d.endDate)}. Поскольку иск предъявлен ${limitationDateText(claimDate)}, срок исковой давности по данному платежу ${row.isExpired ? 'пропущен' : 'не пропущен'}.`;
@@ -5801,7 +5836,7 @@ function limitationBuildAutoFormulation(rows, claimDate, suspensionPeriods) {
             boundary.firstDue
         );
         parts.push(
-            `С заявлением о выдаче судебного приказа ${plaintiffRaw ? `${plaintiffRaw} ` : 'кредитор'}обратился ${limitationDateText(orderPeriod.start)}, то есть в пределах срока исковой давности: до истечения трёхлетнего срока по первому просроченному платежу от ${limitationDateText(boundary.firstDue)} оставалось ${limitationFormatDuration(remainingMs)}.`
+            `С заявлением о выдаче судебного приказа ${plaintiffRaw ? `${plaintiffRaw} ` : 'кредитор '}обратился ${limitationDateText(orderPeriod.start)}, то есть в пределах срока исковой давности: до истечения трёхлетнего срока по первому просроченному платежу от ${limitationDateText(boundary.firstDue)} оставалось ${limitationFormatDuration(remainingMs)}.`
         );
         parts.push(
             `Определением мирового судьи от ${limitationDateText(orderPeriod.end)} судебный приказ был отменён.`
@@ -5822,6 +5857,16 @@ function limitationBuildAutoFormulation(rows, claimDate, suspensionPeriods) {
            вошедшим в приказ; по остальным платежам срок продолжал течь
            (определение ВС РФ от 21.04.2026 № 18-КГ26-19-К4).
         */
+        const objectiveRows = rows.filter(
+            row => row.status !== 'paid' && row.deadline &&
+                row.deadline.objectiveProtection.length &&
+                row.deadline.objectiveLimitBase < claimDate
+        );
+        if (objectiveRows.length) {
+            parts.push(
+                `Десятилетний срок со дня нарушения права, установленный пунктом 2 статьи 196 Гражданского кодекса Российской Федерации, по платежам, вошедшим в судебный приказ (с ${limitationDateText(objectiveRows[0].dueDate)} по ${limitationDateText(objectiveRows[objectiveRows.length - 1].dueDate)}), к моменту обращения за выдачей судебного приказа ${limitationDateText(orderPeriod.start)} не истёк. Согласно пункту 8 постановления Пленума Верховного Суда Российской Федерации от 29.09.2015 № 43 истцу не может быть отказано в защите нарушенного права, если до истечения десятилетнего срока имело место обращение в суд в установленном порядке; обращение с заявлением о выдаче судебного приказа является таким порядком, в связи с чем в период судебной защиты с ${limitationDateText(orderPeriod.start)} по ${limitationDateText(orderPeriod.end)} десятилетний срок не тёк и по указанным платежам не истёк.`
+            );
+        }
         const coveredRows = rows.filter(
             row => row.status !== 'paid' && row.dueDate <= orderPeriod.appliesUntil
         );
@@ -5837,11 +5882,11 @@ function limitationBuildAutoFormulation(rows, claimDate, suspensionPeriods) {
 
     if (boundary.expiredCount === 0) {
         parts.push(
-            `С настоящим исковым заявлением ${plaintiffRaw ? `${plaintiffRaw} ` : 'истец'}обратился в суд ${limitationDateText(claimDate)}, то есть до истечения срока исковой давности по первоначальному платежу, а равно в пределах срока давности по всем последующим периодическим платежам, срок исполнения которых наступал в период до ${limitationDateText(boundary.lastDue)}.`
+            `С настоящим исковым заявлением ${plaintiffRaw ? `${plaintiffRaw} ` : 'истец '}обратился в суд ${limitationDateText(claimDate)}, то есть до истечения срока исковой давности по первоначальному платежу, а равно в пределах срока давности по всем последующим периодическим платежам, срок исполнения которых наступал в период до ${limitationDateText(boundary.lastDue)}.`
         );
     } else if (boundary.activeCount > 0) {
         let mixedSentence =
-            `С настоящим исковым заявлением ${plaintiffRaw ? `${plaintiffRaw} ` : 'истец'}обратился в суд ${limitationDateText(claimDate)}. При этом срок исковой давности пропущен по платежам, срок исполнения которых наступал в период с ${limitationDateText(boundary.firstExpired)} по ${limitationDateText(boundary.lastExpired)} (то есть по ${boundary.expiredCount} из ${boundary.total} ${limitationPlural(boundary.total, 'платежу', 'платежам', 'платежам')}); по платежам, подлежавшим уплате начиная с ${limitationDateText(boundary.firstActive)} (первый платёж, по которому срок исковой давности не пропущен), а равно по всем последующим периодическим платежам до ${limitationDateText(boundary.lastDue)} включительно срок исковой давности не пропущен.`;
+            `С настоящим исковым заявлением ${plaintiffRaw ? `${plaintiffRaw} ` : 'истец '}обратился в суд ${limitationDateText(claimDate)}. При этом срок исковой давности пропущен по платежам, срок исполнения которых наступал в период с ${limitationDateText(boundary.firstExpired)} по ${limitationDateText(boundary.lastExpired)} (то есть по ${boundary.expiredCount} из ${boundary.total} ${limitationPlural(boundary.total, 'платежу', 'платежам', 'платежам')}); по платежам, подлежавшим уплате начиная с ${limitationDateText(boundary.firstActive)} (первый платёж, по которому срок исковой давности не пропущен), а равно по всем последующим периодическим платежам до ${limitationDateText(boundary.lastDue)} включительно срок исковой давности не пропущен.`;
         if (orderPeriod) {
             const coveredInTime = rows.filter(
                 row => row.status !== 'paid' &&
@@ -5857,7 +5902,7 @@ function limitationBuildAutoFormulation(rows, claimDate, suspensionPeriods) {
         parts.push(mixedSentence);
     } else {
         parts.push(
-            `С настоящим исковым заявлением ${plaintiffRaw ? `${plaintiffRaw} ` : 'истец'}обратился в суд ${limitationDateText(claimDate)}. При этом срок исковой давности пропущен по всем ${boundary.total} ${limitationPlural(boundary.total, 'платежу', 'платежам', 'платежам')} за период с ${limitationDateText(boundary.firstExpired)} по ${limitationDateText(boundary.lastExpired)}: срок исполнения последнего из них наступил ${limitationDateText(boundary.lastExpired)}, а его трёхлетний срок исковой давности истёк ${limitationDateText(lastRow.limitationEnd)}, то есть ранее даты обращения в суд.`
+            `С настоящим исковым заявлением ${plaintiffRaw ? `${plaintiffRaw} ` : 'истец '}обратился в суд ${limitationDateText(claimDate)}. При этом срок исковой давности пропущен по всем ${boundary.total} ${limitationPlural(boundary.total, 'платежу', 'платежам', 'платежам')} за период с ${limitationDateText(boundary.firstExpired)} по ${limitationDateText(boundary.lastExpired)}: срок исполнения последнего из них наступил ${limitationDateText(boundary.lastExpired)}, а его трёхлетний срок исковой давности истёк ${limitationDateText(lastRow.limitationEnd)}, то есть ранее даты обращения в суд.`
         );
     }
 
@@ -5908,6 +5953,7 @@ function calcLimitation() {
     let expiredSum = 0;
     let activeSum = 0;
     let objectiveCapUsed = false;
+    let objectiveProtectionUsed = false;
 
     const rows = payments.map(payment => {
         if (payment.status === 'paid') {
@@ -5927,6 +5973,7 @@ function calcLimitation() {
             suspensionPeriods
         );
         if (deadline.objectiveCapApplied) objectiveCapUsed = true;
+        if (deadline.objectiveProtection.length && deadline.objectiveLimitBase < claimDate) objectiveProtectionUsed = true;
         const isExpired = claimDate > deadline.endDate;
         if (isExpired) {
             expiredCount += 1;
@@ -6075,6 +6122,7 @@ function calcLimitation() {
         `Дата признания долга: ${acknowledgmentText}\n\n` +
         (earlyDemandBlock ? earlyDemandBlock + '\n\n' : '') +
         (objectiveCapUsed ? `ВНИМАНИЕ: применён предельный десятилетний срок исковой давности (п. 2 ст. 196 ГК РФ). Он не прерывается, не приостанавливается и не восстанавливается.\n\n` : '') +
+        (objectiveProtectionUsed ? `ДЕСЯТИЛЕТНИЙ СРОК (п. 2 ст. 196 ГК РФ): по платежам, вошедшим в судебный приказ, заявление о выдаче приказа подано до истечения десяти лет со дня нарушения права, поэтому период судебной защиты по приказу в десятилетний срок не засчитан (п. 8 постановления Пленума ВС РФ от 29.09.2015 № 43).\n\n` : '') +
         `Важно: истечение срока исковой давности применяется судом только по заявлению стороны в споре. Расчёт не заменяет правовую оценку документов, в том числе требования о досрочном возврате кредита, даты получения претензии и юридической силы действий по признанию долга.`;
 
     const reasoningDiv = document.getElementById('lim-reasoning');
