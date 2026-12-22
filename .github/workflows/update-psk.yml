@@ -1,7 +1,9 @@
-name: Обновление таблицы ПСК МФО
+name: Обновление данных (ПСК МФО и ИПЦ)
 
 # Банк России публикует предельные значения ПСК ежеквартально
-# (середина февраля / мая / августа / ноября). Проверяем один раз в месяц —
+# (середина февраля / мая / августа / ноября).
+# Росстат публикует месячный ИПЦ, как правило, до середины следующего месяца.
+# Проверяем один раз в месяц —
 # в третью пятницу (она всегда приходится на 15–21 число), и по кнопке вручную.
 #
 # Cron в GitHub Actions не умеет задавать «третью пятницу» напрямую
@@ -49,19 +51,27 @@ jobs:
 
       - name: Обновление значений ПСК из данных ЦБ РФ
         if: steps.when.outputs.run == 'true'
+        continue-on-error: true
         run: python3 .github/scripts/update_psk.py index.html
+
+      - name: Обновление таблицы ИПЦ (данные Росстата)
+        if: steps.when.outputs.run == 'true'
+        continue-on-error: true
+        run: python3 .github/scripts/update_cpi.py index.html --json cpi.json
 
       - name: Коммит изменений (если есть)
         if: steps.when.outputs.run == 'true'
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add index.html
+          git add index.html cpi.json
           if git diff --cached --quiet; then
-            echo "Новых данных ПСК нет — коммит не требуется"
+            echo "Новых данных ПСК и ИПЦ нет — коммит не требуется"
           else
-            git commit -m "Автообновление предельных значений ПСК МФО (данные ЦБ РФ)"
+            git commit -m "Автообновление данных: ПСК МФО (ЦБ РФ) и ИПЦ (Росстат)"
             git push
+            # Приложение подхватывает новый cpi.json онлайн (GitHub Pages)
+            # без пересборки.
             # Сборка Android / Windows намеренно НЕ запускается:
             # её запускают вручную (Actions → «Синхронизация index.html и
             # сборка приложений» → Run workflow) или следующим коммитом index.html.
